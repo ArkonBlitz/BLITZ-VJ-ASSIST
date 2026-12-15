@@ -36,6 +36,11 @@ jobs:
           python -m pip install --only-binary=:all: -r requirements-mac-dj.txt
           python -m pip check
           python -c 'import tkinter as t, rtmidi, sqlcipher3.dbapi2, pyrekordbox, bridge.app; root=t.Tk(); root.withdraw(); print(t.TkVersion, rtmidi.get_compiled_api()); root.destroy()'
+      - name: Build and test native OCR without screen access
+        run: |
+          mkdir -p build
+          xcrun swiftc -swift-version 5 -O -target "$(uname -m)-apple-macos14.0" -emit-library scripts/MacDeckVision.swift -o build/MacDeckVision.dylib
+          python -c 'from bridge.mac_vision import Vision; Vision().check()'
       - name: Test Sender and Bridge
         run: |
           python -m unittest discover -s tests -p 'test_assist_room.py'

@@ -1,0 +1,104 @@
+// Loaded into the Mac Sender process. No files, network, microphone or display capture.
+import Foundation
+import CoreGraphics
+import CoreText
+import ScreenCaptureKit
+import Vision
+
+@_cdecl("vj_access")
+public func accessScreen(_ prompt: Int32) -> Int32 {
+    if CGPreflightScreenCaptureAccess() { return 1 }
+    return prompt != 0 && CGRequestScreenCaptureAccess() ? 1 : 0
+}
+
+private final class ResultBox: @unchecked Sendable {
+    let done = DispatchSemaphore(value: 0)
+    var image: CGImage?
+}
+
+// Called off the UI thread. The callback retains no pointers into the caller.
+@_cdecl("vj_capture")
+public func capture(_ pid: Int32, _ dest: UnsafeMutableRawPointer, _ capacity: Int32) -> Int32 {
+    guard pid > 0, CGPreflightScreenCaptureAccess() else { return -1 }
+    let result = ResultBox()
+    Task.detached {
+        defer { result.done.signal() }
+        do {
+            let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
+            let windows = content.windows.filter {
+                $0.owningApplication?.processID == pid &&
+                $0.owningApplication?.applicationName.lowercased().hasPrefix("rekordbox") == true &&
+                $0.windowLayer == 0 && $0.frame.width >= 980 && $0.frame.height >= 440
+            }
+            guard let window = windows.max(by: { $0.frame.width < $1.frame.width }) else { return }
+            let filter = SCContentFilter(desktopIndependentWindow: window)
+            let config = SCStreamConfiguration()
+            let width = Int(window.frame.width)
+            guard width <= 5120 else { return }
+            config.width = width * 2
+            config.height = 840
+            config.sourceRect = CGRect(x: 0, y: 0, width: width, height: 420)
+            config.showsCursor = false
+            config.ignoreShadowsSingleWindow = true
+            result.image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+        } catch { return }
+    }
+    guard result.done.wait(timeout: .now() + 4) == .success, let image = result.image,
+          image.height == 840, image.width * 840 * 4 <= Int(capacity) else { return 0 }
+    guard let context = CGContext(data: dest, width: image.width, height: image.height, bitsPerComponent: 8,
+        bytesPerRow: image.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)
+        else { return 0 }
+    context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+    return Int32(image.width)
+}
+
+// Input is a single grayscale row of text, never the whole window.
+@_cdecl("vj_recognize")
+public func recognize(_ pixels: UnsafeRawPointer, _ width: Int32, _ height: Int32,
+                      _ output: UnsafeMutableRawPointer, _ capacity: Int32) -> Int32 {
+    return autoreleasepool {
+        let w = Int(width), h = Int(height)
+        guard w > 0, w <= 5000, h > 0, h <= 320 else { return 0 }
+        let data = Data(bytes: pixels, count: w*h)
+        guard let provider = CGDataProvider(data: data as CFData),
+              let image = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 8,
+                  bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: [],
+                  provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+              else { return 0 }
+        let req = VNRecognizeTextRequest()
+        req.recognitionLevel = .accurate
+        req.recognitionLanguages = ["ja-JP", "en-US"]
+        req.usesLanguageCorrection = false
+        req.usesCPUOnly = true
+        do {
+            try VNImageRequestHandler(cgImage: image, options: [:]).perform([req])
+            let rows = (req.results ?? []).sorted { $0.boundingBox.minX < $1.boundingBox.minX }
+            var words: [String] = []
+            for row in rows {
+                guard let candidate = row.topCandidates(1).first, candidate.confidence >= 0.45 else { return 0 }
+                words.append(candidate.string)
+            }
+            let chars = Array(words.joined(separator: " ").utf8)
+            guard chars.count > 0, chars.count < Int(capacity) else { return 0 }
+            chars.withUnsafeBytes { output.copyMemory(from: $0.baseAddress!, byteCount: chars.count) }
+            return Int32(chars.count)
+        } catch { return 0 }
+    }
+}
+
+// Synthetic text for CI, no permission request and no screen access.
+@_cdecl("vj_fixture")
+public func fixture(_ pixels: UnsafeMutableRawPointer, _ kind: Int32) {
+    guard let context = CGContext(data: pixels, width: 900, height: 96, bitsPerComponent: 8,
+        bytesPerRow: 900, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0) else { return }
+    context.setFillColor(gray: 1, alpha: 1)
+    context.fill(CGRect(x: 0, y: 0, width: 900, height: 96))
+    let text = kind == 1 ? "Ghost Sequence" : "Blue Bird"
+    let attrs: [NSAttributedString.Key: Any] = [
+        NSAttributedString.Key(kCTFontAttributeName as String): CTFontCreateWithName("Helvetica-Bold" as CFString, 54, nil),
+        NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0, alpha: 1)
+    ]
+    context.textPosition = CGPoint(x: 14, y: 26)
+    CTLineDraw(CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attrs)), context)
+}
