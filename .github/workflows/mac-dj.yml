@@ -1,0 +1,43 @@
+name: Mac DJ Sender
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/mac-sender]
+permissions:
+  contents: read
+concurrency:
+  group: mac-dj-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    name: DJ Sender ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements-mac-dj.txt
+      - name: Install and verify runtime
+        run: |
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          python -m pip install --only-binary=:all: -r requirements-mac-dj.txt
+          python -m pip check
+          python -c 'import tkinter as t, rtmidi, sqlcipher3.dbapi2, pyrekordbox, bridge.app; root=t.Tk(); root.withdraw(); print(t.TkVersion, rtmidi.get_compiled_api()); root.destroy()'
+      - name: Test Sender and Bridge
+        run: |
+          python -m unittest discover -s tests -p 'test_assist_room.py'
+          python -m unittest discover -s tests -p 'test_bridge_engine.py'
+          python -m unittest discover -s tests -p 'test_mac*.py'
