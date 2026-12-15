@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BLITZ PULSE | VJ Assist</title>
+<link rel="stylesheet" href="/static/assist.css">
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 36 32" width="36" aria-hidden="true"><path fill="currentColor" d="M0 18 10 0h8l-6 12h9L11 32l2-14zm18 9 5-10h-5L27 0h8l-7 12h6L22 27z"/></svg>BLITZ PULSE <span>VJ ASSIST</span></div>
+  <div class="row">
+    <span id="network">接続中</span>
+    <div class="row views" role="group" aria-label="ワークスペース">
+      <button id="liveMode" aria-pressed="true">ライブ</button>
+      <button id="browseMode" aria-pressed="false" title="Ctrl + K">映像検索</button>
+      <button id="focusMode" aria-pressed="false" title="設定と検索を畳んでモニターを拡大">モニター拡大</button>
+    </div>
+    <button id="copy">OBS URL をコピー</button><a href="/output" target="_blank">出力を開く ↗</a>
+  </div>
+</header>
+<main>
+  <div class="input panel">
+    <div><label for="input">AUDIO IN</label><div class="row"><select id="input"><option value="">入力を選択</option></select><button id="refresh" title="入力一覧を更新">↻</button><button id="listen">受信開始</button></div></div>
+    <div class="meter"><span id="db">−∞ dB</span><div><i id="level"></i></div></div>
+    <div class="tempo"><span id="bpm">—</span> BPM</div>
+    <button id="setup">音源・映像設定</button>
+  </div>
+  <section id="settings" class="panel" hidden>
+    <div class="row" id="pulseRow" hidden><label class="check"><input type="checkbox" id="pulseDB">BLITZ PULSEの登録映像を参照</label><small id="pulseCount"></small></div>
+    <div class="row"><button id="collection">rekordboxから指紋を追加・更新</button><small>ローカル音源のみ。初回は時間がかかります。</small></div>
+    <p id="progress"></p>
+    <div class="field"><label for="music">音源フォルダ</label><input id="music" placeholder="音源ファイルを含むフォルダ"><button id="pickMusic">参照</button><button id="index">指紋を追加・更新</button></div>
+    <div class="field"><label for="videos">映像フォルダ</label><input id="videos" placeholder="OBS に出す動画のフォルダ"><button id="pickVideos">参照</button><button id="load">映像一覧を更新</button></div>
+    <p id="files"></p>
+    <div class="row permission"><button id="clips">動画の音声を指紋登録</button><small id="indexed"></small></div>
+    <details id="dj">
+      <summary>DJの曲頭に合わせる　<span id="link">未接続</span></summary>
+      <div class="row">
+        <select id="djMode" aria-label="DJ接続方式">
+          <option value="room">外部DJを招待（VPN不要）</option>
+          <option value="test">1台でVDJ・送受信テスト（外部送信なし）</option>
+          <option value="local">このPCのBridge</option>
+          <option value="vpn">従来のVPN接続</option>
+        </select>
+        <button id="connectDj">招待を作成</button>
+      </div>
+      <p id="roomHint">招待を作成すると下に6人分の枠が出ます。各枠のコードを本人だけに渡し、送信アプリに貼り付けてもらってください。Cloudflare経由でDJ情報だけを受信します。全員未接続で15分経つと終了します。</p>
+      <label class="check"><input id="useCollection" type="checkbox">未登録の曲はこのPCのrekordboxから探し、一意に一致した音源だけ指紋登録する</label>
+      <div id="vpnFields" hidden>
+        <input id="djHost" aria-label="DJのVPNアドレス" placeholder="DJのVPN IPv4（空欄ならこのPC）" autocomplete="off">
+        <input id="djKey" type="password" aria-label="DJの接続コード" placeholder="接続コード" autocomplete="off">
+      </div>
+      <p id="prepared"></p>
+    </details>
+  </section>
+  <p id="error" role="alert"></p>
+  <section id="lineup" class="panel" hidden>
+    <div class="row"><b>DJ LINEUP</b><span id="djCount"></span><small>本番に連動するのは選択した1人だけです。曲名を押すと待機中でも映像を割り当てられます。</small></div>
+    <div id="guests"></div>
+    <details id="srPanel" hidden>
+      <summary>SYNCROOM 音量連動　<span id="srState">OFF</span></summary>
+      <p>このPCで演奏するDJは「自分（このPC）」、相手はSYNCROOMで自分を除いたメンバー番号を選びます。入退室や並び替えの後は番号を再確認してください。</p>
+      <div id="srRoutes"></div>
+      <div id="srLocal" hidden>
+        <label class="check"><input id="srMonitor" type="checkbox">自分のモニター音量も連動する</label>
+        <small>通常は自分の音量を維持します。チェックすると、待機中は自分のモニターが無音になります。ルームへの送信音量は変わりません。</small>
+      </div>
+      <p id="srPlan" role="status"></p>
+      <div class="row">
+        <button id="srApply">適用して連動 ON</button>
+        <button id="srStop">連動 OFF</button>
+        <button id="srPrepare">ポートを準備</button>
+        <small id="srNotice" role="status"></small>
+      </div>
+      <small>適用すると待機中の割り当て済みメンバーは音量0になります。本番音量はCC値（1〜127）です。連動を外しても最後の音量が残ります。MIDI IN は VJ ASSIST Receive を選択してください。</small>
+    </details>
+  </section>
+  <section id="loads" class="panel" hidden>
+    <div class="row connection"><b>DJ LOAD</b><span id="loadSource"></span><button id="djSettings">接続設定</button></div>
+    <div id="deckTracks"></div>
+    <div id="placement" hidden><span>未確定の曲をBridgeに反映</span><button id="place1">Deck 1 に確定</button><button id="place2">Deck 2 に確定</button></div>
+    <div id="slots">
+      <div><span id="slot1"></span><button id="clear1">解除</button></div>
+      <div><span id="slot2"></span><button id="clear2">解除</button></div>
+    </div>
+  </section>
+  <div class="monitors">
+    <section class="panel pv">
+      <h2><b>◉ PREVIEW</b><span>無音ループ</span></h2>
+      <div class="preview" id="preview"><div id="previewBG"><div id="previewStage"></div></div></div>
+      <div class="caption" id="cue">生成映像 ／ 下の候補から映像を選択</div>
+      <div id="deckPick" hidden><span id="pickInfo"></span><div class="row"><button id="assign" class="primary">今回だけ割り当て</button><button id="saveDeck" disabled>VJ DBに保存</button><button id="back">認識曲に戻る</button></div><small id="deckSaved" role="status"></small></div>
+      <div class="row"><label class="check" id="rememberRow"><input type="checkbox" id="remember" checked>この曲の選択を記憶</label><button id="take" class="primary" disabled>本番に出す　<kbd>Space</kbd>　▶</button></div>
+      <div id="standby" hidden>
+        <div class="row"><b>NEXT</b><span id="nextTitle">空き</span><button id="queue" disabled>待機に入れる</button></div>
+        <div class="row"><small id="nextStatus"></small><button id="cancelNext" disabled>解除</button><button id="playNext" disabled>待機から本番へ</button></div>
+      </div>
+    </section>
+    <section class="panel mixer">
+      <h2><b>MIXER</b><span id="mixState"></span></h2>
+      <div id="balance" hidden>
+        <div class="row"><span id="mixLeft"></span><span id="mixRight"></span></div>
+        <div class="balance"><i id="mixBar"></i></div>
+      </div>
+      <div id="transitions" hidden>
+        <div class="row">
+          <select id="style" aria-label="切替方式"><option value="mix">クロスフェード</option><option value="fade">暗転して切替</option><option value="cut">カット</option></select>
+          <select id="duration" aria-label="切替時間"><option value="250">0.25 秒</option><option value="500">0.5 秒</option><option value="1000" selected>1 秒</option><option value="1500">1.5 秒</option><option value="2000">2 秒</option><option value="3000">3 秒</option></select>
+          <select id="mixMode" aria-label="DJフェーダー連動"><option value="off">連動 OFF</option><option value="play">PLAY 自動MIX</option><option value="vertical">縦フェーダー</option><option value="cross">横フェーダー</option><option value="both">縦 ＋ 横</option></select>
+        </div>
+        <small id="mixHint"></small>
+        <label class="check" id="silenceLabel"><input type="checkbox" id="silence" checked>再生後、無音が2秒続いたら生成映像に戻る</label>
+      </div>
+      <div id="faders" hidden>
+        <small id="midiStatus">MIDI</small>
+        <label>左縦 <meter id="left" min="0" max="127"></meter><span id="leftVal"></span></label>
+        <label>右縦 <meter id="right" min="0" max="127"></meter><span id="rightVal"></span></label>
+        <label>横 <meter id="cross" min="0" max="127"></meter><span id="crossVal"></span></label>
+      </div>
+    </section>
+    <section class="panel pg">
+      <h2><b class="red">● PROGRAM</b><span id="obsState"></span><button id="auto" aria-pressed="false" disabled>自動 OFF</button><button id="hold" aria-pressed="false">HOLD</button></h2>
+      <iframe id="program" title="本番出力" src="/output" allow="autoplay"></iframe>
+      <div class="caption" id="air">生成映像</div>
+      <div class="row"><select id="visual" aria-label="生成映像の種類">
+        <option value="tunnel">3Dトンネル</option><option value="spectrum">スペクトラム</option>
+        <option value="laser">レーザー</option><option value="kaleido">万華鏡</option>
+        <option value="particles">パーティクル</option><option value="shader">シェーダーアート</option>
+      </select><button id="generate">生成映像を出す</button></div>
+      <div class="outputFx"><b>FX</b><span id="fxSummary">OFF</span></div>
+    </section>
+  </div>
+  <section id="live-fx" data-assist="1" class="panel">
+    <div class="row fx-line">
+      <b>LIVE FX</b>
+      <div id="fx-bank" role="group" aria-label="本番エフェクト">
+        <button data-effect="off">OFF</button>
+        <button data-effect="glitch"><i aria-hidden="true">ϟ</i> Glitch</button>
+        <button data-effect="rgb"><i class="rgb" aria-hidden="true"></i> RGB Shift</button>
+        <button data-effect="zoom"><i aria-hidden="true">◎</i> Zoom</button>
+        <button data-effect="vhs"><i aria-hidden="true">▤</i> VHS</button>
+      </div>
+      <label class="amount">強度<input id="fx-strength" type="range" min="0" max="100"><output id="fx-strength-val"></output></label>
+      <select id="fx-target" aria-label="FX対象"><option value="both">動画 ＋ 生成映像</option><option value="video">動画のみ</option><option value="generated">生成映像のみ</option></select>
+      <button id="fx-auto">自動 FX</button>
+      <button id="fx-clear">すべて解除</button>
+    </div>
+    <details>
+      <summary>拍同期・生成映像・透過素材</summary>
+      <div class="fx-options">
+        <div>
+          <b>BEAT SYNC</b>
+          <div class="row"><select id="fx-sync" aria-label="拍同期"><option value="off">同期 OFF</option><option value="deck">rekordbox ／ 受信音</option><option value="manual">手動 BPM</option></select>
+          <select id="fx-interval" aria-label="FX間隔"><option value="1">1 拍</option><option value="2">2 拍</option><option value="4">4 拍</option><option value="8">8 拍</option><option value="16">16 拍</option><option value="32">32 拍</option></select></div>
+          <div class="row"><input id="fx-bpm" type="number" aria-label="手動 BPM" min="40" max="300" step=".01"><button id="fx-tap">TAP BPM</button></div>
+          <small id="fx-tempo"></small>
+        </div>
+        <div>
+          <b>VISUALS</b>
+          <div class="row"><select id="fx-visual" aria-label="生成映像"><option value="off">なし</option><option value="random">曲ごとにランダム</option><option value="spectrum">スペクトラム</option><option value="tunnel">3Dトンネル</option><option value="laser">レーザー</option><option value="kaleido">万華鏡</option><option value="particles">パーティクル</option><option value="shader">シェーダーアート</option></select>
+          <select id="fx-visual-mode" aria-label="生成映像の合成方法"><option value="overlay">動画に重ねる</option><option value="missing">動画がない時</option><option value="always">常に生成映像</option></select></div>
+          <div id="fx-visual-options"><label class="amount">濃さ<input id="fx-visual-opacity" type="range" min="0" max="100"><output id="fx-visual-opacity-val"></output></label></div>
+          <small id="fx-picked"></small>
+        </div>
+        <div>
+          <b>OVERLAY</b>
+          <div class="row"><select id="fx-overlay" aria-label="透過素材"></select><button id="fx-refresh">素材を更新</button></div>
+          <label class="amount">濃さ<input id="fx-opacity" type="range" min="0" max="100"><output id="fx-opacity-val"></output></label>
+          <small>PNG・GIF・WebM　<span id="fx-path"></span></small>
+        </div>
+      </div>
+      <small>YouTubeの埋め込みプレーヤーへの重ね表示は規約で制限されています。</small>
+    </details>
+    <div id="fx-error" role="alert"></div>
+  </section>
+  <section class="panel library">
+    <div class="song">
+      <div><label id="detect">曲の認識</label><h1 id="track">入力待ち</h1><small id="artist"></small></div>
+      <button id="external" disabled>外部で1回照合 ↗</button>
+    </div>
+    <details id="online" open>
+      <summary>映像を探す　<span>YouTube ／ ニコニコ</span></summary>
+      <div id="mapping" hidden>
+        <div class="row"><b>VJ DB</b><span id="mapTarget"></span><button id="saveVideo" disabled>選択中の映像を保存</button></div>
+        <div id="saved"></div>
+      </div>
+      <p>検索ボタンを押したときだけ検索語を送信します。通常検索はキー不要です。YouTube API検索だけ設定済みの利用枠を消費します。</p>
+      <div class="row">
+        <input id="words" maxlength="300" placeholder="曲名・アーティストまたは動画URL" aria-label="外部動画の検索語またはURL">
+        <button id="youtube">YouTube 検索</button><button id="niconico">ニコニコ検索</button><button id="url">URLを確認</button><button id="youtube_api">YouTube API検索</button>
+      </div>
+      <p id="catalogStatus" role="status"></p>
+      <label class="check"><input type="checkbox" id="unchecked">埋め込み可否が未確認の候補も表示</label>
+      <div class="catalog"><div id="results"></div><div id="watch"></div></div>
+      <small>プレビューは音が出る場合があります。埋め込み可能でも再配信が許されるとは限りません。利用規約と上映・配信の許諾を確認してください。</small>
+    </details>
+    <div class="row"><input id="search" type="search" placeholder="ローカル動画を検索　空欄で認識曲の候補に戻る" aria-label="映像を検索"><span id="count"></span></div>
+    <div id="list"></div>
+    <details class="permissions"><summary>音声認識による自動出力・DJ接続状況</summary>
+      <div class="row permission"><button id="approve" disabled>この曲で自動出力を許可</button><small>プレビュー中の映像のみ</small></div>
+      <div class="row permission"><small id="approved">自動時は未許可の曲に生成映像を表示</small><button id="revoke" disabled>許可解除</button></div>
+      <div class="row permission"><button id="allowClips" aria-pressed="false">動画の音声一致 OFF</button><small id="matchInfo">フォルダ単位の自動出力</small></div>
+      <small id="djStatus"></small>
+    </details>
+    <small>数字キーでプレビュー　/　Space で本番出力　/　H で切替をロック</small>
+  </section>
+  <footer>手動で本番に出してもPLAY自動切替は続きます。切替を止めたいときはHOLDを使ってください。</footer>
+</main>
+<script src="/static/youtube_preview.js"></script>
+<script src="/static/niconico.js"></script>
+<script src="/static/visuals.js"></script>
+<script src="/static/fx_admin.js"></script>
+<script src="/static/assist.js?v=20261215-3"></script>
+</body>
+</html>

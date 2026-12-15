@@ -1,0 +1,21 @@
+# BLITZ VJ ASSIST listens on 127.0.0.1:8770.
+server:
+  open_browser: true
+bridge:
+  host: 127.0.0.1
+  port: 8766
+  provider: direct_memory
+  read_master_buttons: true
+  read_apple_titles: true
+rekordbox:
+  db_path: null
+local_video:
+  directory: ./videos
+youtube:
+  search_backend: scrape
+  api_key_env: YOUTUBE_API_KEY
+  auto_search_enabled: false
+mapping:
+  path: ./mapping.json
+blacklist:
+  path: ./blacklist.json

@@ -1,0 +1,132 @@
+# BLITZ VJ ASSIST
+
+**離れた場所にいるDJが次の曲をロードしたら、VJの手元で映像を準備できます。** DJはrekordboxでいつも通りに選曲し、VJは届いた曲名から動画を選びます。画面共有や、次の曲名をチャットで伝える作業は不要です。
+
+[BLITZ PULSE](https://github.com/ArkonBlitz/BLITZ_PULSE) から遠隔VJ向けの機能を独立させた、Windows向けの試験版です。**VJ ASSIST単体で動きます。** 1人でDJとVJを兼ねる場合にも使えます。
+
+**[VJ用のソースをダウンロード](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/archive/refs/heads/main.zip)**　・　**[DJ用 Sender をダウンロード](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/download/v0.1.0/BLITZ_PULSE_DJ.zip)**　・　[詳しい操作ガイド](docs/VJ_ASSIST.md)
+
+| 担当 | 何を使う？ | 何をする？ |
+| --- | --- | --- |
+| DJ | rekordbox ＋ DJ Sender | VJから届いた招待コードで接続。曲名・再生情報・フェーダーの動きを送る |
+| DJとVJ | SYNCROOM | 同じルームに入り、ステレオ音声を届ける |
+| VJ | VJ ASSIST ＋ OBS | 曲に合う映像を選び、音と映像をまとめて配信する |
+
+**Senderが送るのは曲情報と操作情報です。** DJの音はSYNCROOMから受け取ります。Senderなしでも、VJは音を聴きながら手動で映像を切り替えられます。
+
+## まず1本、ブラウザに映してみる
+
+DJの参加やOBSの設定はあとで大丈夫です。手元の動画を1本用意してください。
+
+1. **準備する**　Windows 11で [Python 3.11の64ビット版](https://www.python.org/downloads/windows/) を用意し、VJ用のZIPを「すべて展開」します。Python 3.12・3.13もセットアップの対象です。
+2. **初回だけ**　展開したフォルダの `setup.bat` をダブルクリックします。必要なライブラリをダウンロードするので、完了まで待ちます。
+3. **起動する**　`start_assist.bat` を開きます。黒いウィンドウを開いたまま、[操作画面](http://127.0.0.1:8770/) に進みます。
+4. **動画を選ぶ**　「音源・映像設定」→「映像フォルダ」の「参照」で動画のあるフォルダを選び、「映像一覧を更新」を押します。候補を選ぶと、PREVIEWで無音の映像を確認できます。
+5. **本番に出す**　「本番に出す」を押して、[出力画面](http://127.0.0.1:8770/output) に動画が映れば成功です。確認ダイアログは出ません。次の動画は「待機に入れる」でNEXTに置き、「待機から本番へ」で切り替えます。
+
+最初に動く背景が出るのは正常です。これは動画を選ぶ前や無音時に使う生成映像です。終了するときは「受信停止」を押し、黒いウィンドウで **Ctrl+C** を押します。
+
+## OBSに音と映像を入れる
+
+VJ ASSISTと同じPCでOBSを開き、「ソース」の **＋** から次の2つを追加します。
+
+| OBSのソース | 入れるもの |
+| --- | --- |
+| ブラウザ | `http://127.0.0.1:8770/output`　幅 **1920**、高さ **1080** |
+| 音声入力キャプチャ | `Yamaha SYNCROOM Driver` |
+
+操作画面の「OBS URL をコピー」も利用できます。VJ ASSISTでは「AUDIO IN」で同じ入力を選び、「受信開始」を押すとメーターが動きます。テスト録画で左右の音と映像を確認し、デスクトップ音声との二重取りに注意してください。
+
+VRChatで使うときは、OBSから配信先に送って、その**視聴用URL**をワールドのプレーヤーに入れます。`127.0.0.1` のURLはVJのPC内でだけ開けます。
+
+## 離れたDJとつなぐ
+
+### VJ側で招待を作る
+
+1. VJのPCに [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) をインストールし、PowerShellで `cloudflared --version` が表示されることを確認します。インストール後にVJ ASSISTを起動します。
+2. 「音源・映像設定」→「DJの曲頭に合わせる」→「外部DJを招待（VPN不要）」を選び、「招待を作成」を押します。
+3. DJ LINEUPで担当枠の「招待コードをコピー」を押し、**そのDJ本人だけ**に伝えます。最大6人まで別々のコードで事前接続できます。
+4. 曲名が届いたら該当枠の「本番DJにする」を押します。交代時も次のDJを選びます。待機中のDJの曲を選んで、先に映像を準備できます。
+
+[Quick Tunnels](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) を使う試験用の接続です。公開されるのは中継用の入口だけです。招待を終了するかVJ ASSISTを再起動すると、以前のコードは使えません。
+
+### DJ側で接続する
+
+1. **DJ用ZIP**を展開し、rekordboxを左右2デッキ表示にしてから `BlitzPulse-DJ.exe` を開きます。DJ用ZIPにはPythonとBridgeが入っています。
+2. 初回ガイドで招待コードを貼り付け、送信内容を確認して「接続して送信」を押します。「スキップ」した場合も通常画面から接続できます。
+3. 「送信中」になったら左右に違う曲をロードして、青のDECK 1とオレンジのDECK 2に正しい曲が出るか確認します。音は別途SYNCROOMに送ってください。
+
+待機中も試聴・未確定の候補を含む曲名、アーティスト、再生情報、MIDI値をVJと共有します。自動照合ではrekordboxの表示をDJのPC内で読み取ります。画面画像や音源ファイルはVJに送りません。Spotify曲名補完は初期設定でONです。候補の公開トラックIDをSpotifyに問い合わせます。接続前の「設定」でOFFにできます。[DJ向けの説明書](docs/DJ_Sender.txt)
+
+### 自分でDJとVJを兼ねる
+
+セットアップ済みのPCでrekordboxを開き、`start_bridge.bat` と `start_assist.bat` を起動します。「1台でVDJ・送受信テスト（外部送信なし）」を選び、「DJに接続」を押します。自分だけで試すときは招待コードもSenderも不要です。
+
+外部DJと交代するイベントでは、自分も1枠使ってSenderから接続し、音量連動の割り当てで「自分（このPC）」を選びます。
+
+## いつもの曲に、いつもの映像を自動で出す
+
+1. **曲を選ぶ**　DJ LOADの曲名を押します。DJ番号とデッキを確認してください。
+2. **映像を探す**　ローカル動画、YouTube、ニコニコから候補を選んでPREVIEWで確認します。動画URLが分かるときは「URLを確認」を使えます。
+3. **次回も使う**　「VJ DBに保存」を押します。「今回だけ割り当て」は、そのデッキの曲が変わると解除されます。
+4. **自動にする**　MIXERの「連動 OFF」を「PLAY 自動MIX」に切り替えます。再生中に保存すると、すぐに本番へ出る場合があります。仕込み中は連動OFFにしてください。
+
+手で割り当てた動画が最優先です。保存済みの候補は曲名・アーティストの空白を除いて照合し、完全一致を優先します。それぞれの先頭5文字で照合した場合も、候補が1本に絞れれば使います。複数残る場合は自分で選びます。BLITZ PULSEの保存先が見つかるPCでは「BLITZ PULSEの登録映像を参照」で元の登録を読み取り専用で使えます。
+
+### 2曲の映像を混ぜる
+
+本番前に左右の縦フェーダーと横フェーダーを一度ずつ動かします。両方のデッキに映像を割り当て、再生して、フェーダーに合わせて2本が混ざるか確認します。**「—」は未受信、0は閉じた位置**です。
+
+| コントローラー | 対応範囲 |
+| --- | --- |
+| DDJ-FLX4 / FLX2 | CH 1・2の縦と横フェーダー。FLX2は模擬信号で確認 |
+| DDJ-FLX10 | CH 1・2の縦と横、A / THRU / Bの割り当てを試験対応。CH 3・4は対象外 |
+| その他のMIDI機器 | ソース版の `setup_assist_midi.bat` で3本のフェーダーを学習可能 |
+
+FLX10は音を出す前にCH 1・2の割り当てを一度切り替えて戻し、Senderの表示を確認してください。THRUのチャンネルには横フェーダーが効きません。VJ側の `A*` と `B*` は未受信時の仮の割り当てです。実機は未検証です。表示が合わなければ「縦フェーダー」を選んでください。[MIDIの詳細](docs/VJ_ASSIST.md#フェーダーの確認windows)
+
+## 本番DJ以外の音も入るとき
+
+SYNCROOMの受信音には複数のメンバーが含まれます。**本番DJの選択だけでは音量は変わりません。**
+
+1. DJ LINEUPの「SYNCROOM 音量連動」で「ポートを準備」を押します。
+2. SYNCROOMの「設定」→「全般」でMIDIコントロールを有効にし、MIDI INを `VJ ASSIST Receive`、MIDI OUTを `--` にします。
+3. 各DJにSYNCROOMのメンバー番号を割り当て、「適用して連動 ON」を押します。自分も演奏する場合は「自分（このPC）」を選び、必要なら「自分のモニター音量も連動する」を有効にします。
+
+例えば **DJ 1が相手、DJ 6が自分** なら、相手の表示番号が1のときだけ「DJ 1 → メンバー 1」「DJ 6 → 自分（このPC）」です。未割り当てのメンバーはそのまま聞こえます。入退室後は番号を再確認してください。連動をOFFにしても最後の音量は残ります。
+
+## 困ったとき
+
+| 症状 | 最初に見るところ |
+| --- | --- |
+| 操作画面が開かない | `setup.bat` が完了したか、`start_assist.bat` の黒い画面が開いているか確認 |
+| 曲名が前のまま・デッキ未確定 | rekordboxを左右2デッキ表示にし、Senderの自動照合と左右の設定を確認。急ぐときは「曲を指定」か「デッキを指定」 |
+| 曲名は出るが映像が変わらない | 本番DJ、PLAY 自動MIX、HOLDの解除、デッキへの割り当て、フェーダー値の順に確認 |
+| OBSだけ読み込みが続く | PREVIEWとOBSは別々に動画を再生します。まずローカル動画で出力を確認し、必要ならOBSの該当ブラウザソースだけを再読み込み。動画が先頭に戻ることがあります |
+| 新しい招待でつながらない | 同じ枠の二重接続、古いコード、VJ側のcloudflaredを確認。全員未接続で15分経ったときも再発行 |
+
+rekordbox 7.2.18 / 7.3.0向けです。PLAYは位置の動きから推定します。MASTERや再生位置の取得には管理者権限が必要な場合があります。6系はローカル曲のLOADのみ試験対応で、配信曲やPLAY 自動MIXは対象外です。
+
+## 更新・開発・ライセンス
+
+更新前に `data` フォルダ、`config.yaml`、`.env`、自分で用意した動画を退避してください。VJ DBは `data/assist-v1.sqlite3` です。更新後に `setup.bat` を再実行し、OBSのブラウザソースを再読み込みします。
+
+開発用のPowerShellではセットアップ後に次のコマンドを使えます。ブラウザ側のテストにはNode.jsが必要です。
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests
+node --test tests/test_assist_output.mjs tests/test_assist_preview.mjs
+```
+
+Senderをソースから動かす場合は `start_sender.bat` を使います。配布用ZIPを自分で作る場合は次を実行します。
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
+.\scripts\package_assist_dj.ps1
+```
+
+出力先は `dist/BLITZ_PULSE_DJ.zip` です。コマンド版の `start_assist_dj.bat` は別途Bridgeを使います。
+
+通常のローカル照合にAPIキーは不要です。YouTube Data API検索を使う場合だけ、自分のキーを `.env` の `YOUTUBE_API_KEY` に設定してください。外部動画は埋め込みの可否や通信状態によって再生できない場合があります。音楽・映像は利用許諾の範囲内で使い、外部サービスの利用条件を確認してください。
+
+[GPL v3](LICENSE)　・　[第三者コンポーネントと外部サービス](THIRD_PARTY_NOTICES.md)　・　[音声指紋・LIVE FX・詳細設定](docs/VJ_ASSIST.md)

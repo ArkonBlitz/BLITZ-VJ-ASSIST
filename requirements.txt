@@ -1,0 +1,24 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+pyrekordbox==0.4.4
+av==16.0.1
+sqlcipher3-wheels==0.5.7; sys_platform == "win32"
+PyYAML==6.0.2
+aiosqlite==0.20.0
+rapidfuzz==3.9.7
+shazamio==0.7.0
+soundcard==0.4.3
+numpy==2.1.2
+websockets==13.1
+cryptography==51.0.1
+python-dotenv==1.0.1
+requests==2.32.3
+pydantic==2.9.2
+winrt-Windows.Media.Ocr==3.2.1; sys_platform == "win32"
+winrt-Windows.Graphics.Imaging==3.2.1; sys_platform == "win32"
+winrt-Windows.Storage.Streams==3.2.1; sys_platform == "win32"
+winrt-Windows.Globalization==3.2.1; sys_platform == "win32"
+winrt-Windows.Foundation.Collections==3.2.1; sys_platform == "win32"
+winrt-Windows.Foundation==3.2.1; sys_platform == "win32"
+winrt-Windows.Graphics.DirectX==3.2.1; sys_platform == "win32"
+winrt-Windows.Graphics.DirectX.Direct3D11==3.2.1; sys_platform == "win32"
