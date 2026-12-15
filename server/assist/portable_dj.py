@@ -1,14 +1,25 @@
-"""Standalone Windows sender. The embedded Bridge never opens an HTTP port."""
+"""Standalone desktop sender. The embedded Bridge never opens an HTTP port."""
 import asyncio
 import os
 from pathlib import Path
 import sys
 import tkinter as tk
 
+MAC = sys.platform == "darwin"
+DJ_HOME = ((Path.home() / "Library" / "Application Support") if MAC else
+           Path(os.environ.get("LOCALAPPDATA", Path.home()))) / "BLITZ PULSE DJ"
+XML_CAPTION = ("rekordbox 6 / 7  ／  コレクションXMLを選択" if MAC else
+               "6系の曲一覧が読めない場合  ／  コレクションXMLを選択")
+
+
+def mac_rekordbox():
+    from bridge.mac_open_files import find_rekordbox_pids
+    return "（Mac）" if find_rekordbox_pids() else None
+
+
 if __name__ == "__main__" and getattr(sys, "frozen", False):
     # Don't import settings, mappings or keys from a separate VJ installation.
-    os.environ["BLITZ_PULSE_DATA_ROOT"] = str(
-        Path(os.environ["LOCALAPPDATA"]) / "BLITZ PULSE DJ")
+    os.environ["BLITZ_PULSE_DATA_ROOT"] = str(DJ_HOME)
 
 from bridge.app import build_bridge_app
 from server.assist import dj
@@ -19,7 +30,7 @@ from server.assist.sender_widgets import (
     Deck, Meter, button, canvas, entry, label, panel, pulse, setup_art, shorten,
 )
 
-SPOTIFY_DEFAULT = True
+SPOTIFY_DEFAULT = not MAC
 SPOTIFY_CAPTION = "Spotify曲名補完  ／  ロード候補の公開トラックIDをSpotify公式に問い合わせる"
 
 
@@ -72,7 +83,7 @@ async def stream_bridge(ctx, send, *, hint_delay=3.0):
 def bridge(mock=False, screen_left=0, spotify=SPOTIFY_DEFAULT, collection_xml=None):
     config = AppConfig()
     config.bridge.expected_rekordbox_version = "7.2.18"
-    if screen_left in (1, 2):
+    if not MAC and screen_left in (1, 2):
         config.bridge.auto_left_deck = screen_left
         config.bridge.read_master_buttons = True
         config.bridge.read_apple_titles = True
@@ -110,7 +121,7 @@ async def transmit(code, status, display, bind, screen_left, spotify=SPOTIFY_DEF
     status("内蔵Bridgeを準備しています…")
     app = bridge(screen_left=screen_left, spotify=spotify, collection_xml=collection_xml)
     async with app.router.lifespan_context(app):
-        if app.state.ctx.local_only and not app.state.ctx.engine.is_provider_connected("file_access"):
+        if not MAC and app.state.ctx.local_only and not app.state.ctx.engine.is_provider_connected("file_access"):
             raise ValueError("XMLに読めるローカル曲がありません" if collection_xml else
                              "6系の曲一覧を開けません。コレクションXMLを選択してください")
         async def paired(peer, send):
@@ -151,14 +162,15 @@ class Window:
         self.closed = False
         self.task = self.ctx = self.hint = self.picker = None
         self.collection_xml = None
-        self.marker = marker or (Path(os.environ.get("LOCALAPPDATA", Path.home()))
-                                 / "BLITZ PULSE DJ" / "guide-v1.done")
-        self.read_titles = tk.BooleanVar(root, True)
+        self.marker = marker or (DJ_HOME / "guide-v1.done")
+        self.read_titles = tk.BooleanVar(root, not MAC)
         self.reverse = tk.BooleanVar(root, False)
         self.spotify = tk.BooleanVar(root, SPOTIFY_DEFAULT)
         self.invitation = tk.StringVar(root)
         self.page = None
         self.version = None
+        if version_reader is None and MAC:
+            version_reader = mac_rekordbox
         if version_reader is None:
             from bridge.windows_process import running_version
             version_reader = running_version
@@ -169,10 +181,11 @@ class Window:
         icon.put(BG, to=(0,0,32,32))
         for i, h in enumerate((4,9,6,13,8,5,3)):
             icon.put(BLUE, to=(3+4*i,16-h,6+4*i,16+h))
-        root.iconphoto(True, icon)
+        if not MAC:
+            root.iconphoto(True, icon)
         root.configure(bg=BG)
         root.resizable(False, False)
-        root.option_add("*Font", "{Yu Gothic UI} -14")
+        root.option_add("*Font", (JP, -14))
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.geometry("724x568")
         top = panel(root, PANEL, height=58)
@@ -226,7 +239,7 @@ class Window:
         self.code, self.paste_button = self._input(row, self.start)
         self.summary = label(box, "", 13, SOFT)
         self.summary.pack(fill="x")
-        self.privacy = label(box, "試聴を含む曲情報・再生状態・MIDI値をVJへ送信。音声はSYNCROOMから送ってください。",13,SOFT)
+        self.privacy = label(box, "試聴を含む曲情報・MIDI値をVJへ送信。音声はSYNCROOMから送ってください。" if MAC else "試聴を含む曲情報・再生状態・MIDI値をVJへ送信。音声はSYNCROOMから送ってください。",13,SOFT)
         self.privacy.pack(fill="x", pady=(2,0))
 
         line = panel(self.main, BG, height=40)
@@ -310,9 +323,15 @@ class Window:
         self.explanation=label(options,"",14,SOFT)
         self.explanation.pack(anchor="w",pady=(3,9))
         self.options=[]
+        if MAC:
+            label(options,"ローカル曲のLOAD候補を自動検出します。",15,BLUE,True).pack(anchor="w",pady=4)
+            label(options,"左右は「デッキを指定」で選びます。未検出の曲は「曲を指定」から入力できます。\n配信曲の自動照合、PLAY・MASTERの取得には対応していません。",
+                  14,SOFT,justify="left").pack(anchor="w",pady=5)
         for var, text in ((self.read_titles,"曲名を自動照合　／　MASTER・曲名・アーティスト欄をこのPCで読み取る"),
                           (self.reverse,"左右を反転　／　左がDECK 2の場合のみ。フェーダーも反転"),
                           (self.spotify,SPOTIFY_CAPTION)):
+            if MAC and var is not self.reverse:
+                continue
             opt=tk.Checkbutton(options,text=text,variable=var,anchor="w",bg=PANEL,fg=FG,
                                selectcolor=WELL,activebackground=BUTTON,activeforeground=FG,
                                disabledforeground=MUTED,highlightthickness=0,bd=0,pady=6,
@@ -320,11 +339,11 @@ class Window:
             opt.pack(fill="x")
             self.options.append(opt)
         panel(options,EDGE,height=1).pack(fill="x",pady=7)
-        self.xml_button = button(options,"6系の曲一覧が読めない場合  ／  コレクションXMLを選択",self.choose_xml)
+        self.xml_button = button(options,XML_CAPTION,self.choose_xml)
         self.xml_button.pack(anchor="w")
         self.mode_text = label(options,"",13,BLUE)
         self.mode_text.pack(anchor="w", pady=5)
-        label(options,"待機中も、試聴・未確定曲を含む曲名、アーティスト、再生情報とMIDI値をVJに送ります。\n画面・音源・XMLは送りません。本番に出すDJはVJが選びます。",14,SOFT,justify="left").pack(anchor="w",pady=(4,0))
+        label(options,("待機中も試聴を含む曲名・アーティストとMIDI値をVJに送ります。画面・音源・XMLは送りません。" if MAC else "待機中も、試聴・未確定曲を含む曲名、アーティスト、再生情報とMIDI値をVJに送ります。\n画面・音源・XMLは送りません。本番に出すDJはVJが選びます。"),14,SOFT,justify="left").pack(anchor="w",pady=(4,0))
 
     def detect(self):
         self.version = self.version_reader()
@@ -438,7 +457,7 @@ class Window:
         from tkinter import filedialog
         if self.collection_xml:
             self.collection_xml=None
-            self.xml_button.config(text="6系の曲一覧が読めない場合  ／  コレクションXMLを選択")
+            self.xml_button.config(text=XML_CAPTION)
         else:
             path=filedialog.askopenfilename(parent=self.root,title="rekordbox コレクションXML",
                                              filetypes=[("rekordbox XML","*.xml")])
@@ -449,6 +468,13 @@ class Window:
         self.update_options()
 
     def update_options(self,*_):
+        if MAC:
+            self.options[0].config(state="disabled" if self.task else "normal")
+            source = "XML" if self.collection_xml else "コレクション"
+            order = "左 D2・右 D1" if self.reverse.get() else "左 D1・右 D2"
+            self.summary.config(text=f"Mac   ／   {source}    {order}    LOAD候補 → デッキを指定")
+            self.mode_text.config(text="曲一覧が開けない場合は、rekordboxから書き出したXMLを選んでください。")
+            return
         local = bool(self.collection_xml or (self.version or "").startswith("6."))
         auto = self.read_titles.get()
         for opt, enabled in zip(self.options,(True, auto, auto and not local)):
@@ -550,7 +576,7 @@ class Window:
         if midi:
             msg = {"busy":"使用中", "offline":"未接続", "connected":"接続済み"}[midi["status"]]
             values = [midi[k] for k in ("left","cross","right")]
-            if self.read_titles.get() and self.reverse.get():
+            if (MAC or self.read_titles.get()) and self.reverse.get():
                 values = [values[2],None if values[1] is None else 127-values[1],values[0]]
             for meter,value in zip(self.meters,values):
                 meter.update(value)
@@ -569,7 +595,12 @@ class Window:
             self.midi.config(text="MIDI  "+msg,fg=ORANGE if midi["status"]=="busy" else SOFT)
         if snapshot:
             text = "取得中" if snapshot["rekordbox_connected"] else "接続待ち"
-            if self.ctx and self.ctx.local_only:
+            if MAC and self.ctx:
+                if self.ctx.engine.is_provider_connected("file_access"):
+                    text = f"LOAD候補を検出中  ／  {len(self.ctx.local_titles)}曲"
+                else:
+                    text = "手入力モード  ／  次回接続前に設定からXMLを選択"
+            elif self.ctx and self.ctx.local_only:
                 source = "XML" if self.collection_xml else "6"
                 text = f"{source} ／ ローカルLOAD専用  {len(self.ctx.local_titles)}曲"
             elif self.read_titles.get():
@@ -593,7 +624,7 @@ class Window:
         if not self.valid_code():
             return
         self.show("main")
-        left = (2 if self.reverse.get() else 1) if self.read_titles.get() else 0
+        left = (2 if self.reverse.get() else 1) if MAC or self.read_titles.get() else 0
         self.task = asyncio.create_task(transmit(self.invitation.get().strip(), self.status, self.display,
                                                  self.bind, left, self.spotify.get(), self.collection_xml))
         self.update_options()
@@ -653,15 +684,24 @@ async def self_test():
     from tempfile import TemporaryDirectory
     import websockets
     import sqlcipher3.dbapi2
-    from bridge.apple_titles import stream_match
-    from bridge.master_indicator import locate
-    from winrt.windows.media.ocr import OcrEngine
+    if MAC:
+        import certifi
+        import rtmidi
+        import ssl
+        ssl.create_default_context(cafile=certifi.where())
+        if rtmidi.API_MACOSX_CORE not in rtmidi.get_compiled_api():
+            raise RuntimeError("CoreMIDI backend missing")
+    else:
+        from bridge.apple_titles import stream_match
+        from bridge.master_indicator import locate
+        from winrt.windows.media.ocr import OcrEngine
     from server.detection.rekordbox_history import _import_pyrekordbox
     _import_pyrekordbox()
     with TemporaryDirectory() as folder:
         collection = Path(folder) / "collection.xml"
+        location = "/Users/test/song.mp3" if MAC else "/C:/test/song.mp3"
         collection.write_text('<DJ_PLAYLISTS><COLLECTION><TRACK Artist="DJ" Name="Load" '
-                              'Location="file://localhost/C:/test/song.mp3"/></COLLECTION></DJ_PLAYLISTS>')
+                              f'Location="file://localhost{location}"/></COLLECTION></DJ_PLAYLISTS>')
         local = bridge(collection_xml=collection)
         providers = local.state.ctx.providers
         if not local.state.ctx.local_only or [p.name for p in providers] != ["file_access"]:
@@ -669,7 +709,7 @@ async def self_test():
         providers[0]._load_index()
         if providers[0].local_titles() != (("DJ", "Load"),):
             raise RuntimeError("Embedded XML test failed")
-    for v in ("7.2.18", "7.3.0"):
+    for v in (() if MAC else ("7.2.18", "7.3.0")):
         if not (RESOURCE_ROOT / "bridge" / "layouts" / (v+".json")).is_file():
             raise RuntimeError("Missing Bridge layout")
     app = bridge(mock=True)
@@ -708,7 +748,18 @@ if __name__ == "__main__":
     multiprocessing.freeze_support()
     root = tk.Tk()
     root.withdraw()
-    if "--self-test" in sys.argv:
+    if MAC and "--self-test" in sys.argv:
+        ui = Window(root, version_reader=lambda: None)
+        ui.invitation.set(invite("local-test", b"A"*16))
+        for page in (0, 1, 2, "main", "settings", "main"):
+            ui.show(page)
+            root.update_idletasks()
+        if ui.spotify.get() or ui.read_titles.get() or not ui.valid_code():
+            raise RuntimeError("Unexpected Mac settings")
+        asyncio.run(self_test())
+        root.destroy()
+        print("PASS Mac UI, TLS, CoreMIDI, XML and encrypted loopback")
+    elif "--self-test" in sys.argv:
         ui = Window(root, version_reader=lambda: "7.3.0")
         if (not ui.read_titles.get() or ui.reverse.get() or not ui.spotify.get()
                 or any(option.cget("state") != "normal" for option in ui.options)):

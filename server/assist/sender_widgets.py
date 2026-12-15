@@ -1,5 +1,6 @@
 """Small native widgets for the DJ Sender. All artwork is drawn in the app."""
 import math
+import sys
 import tkinter as tk
 from tkinter import font
 
@@ -15,8 +16,8 @@ ORANGE = "#ffac4b"
 GREEN = "#63e7aa"
 RED = "#ff7d81"
 BUTTON = "#30353e"
-JP = "Yu Gothic UI"
-MONO = "Consolas"
+JP = "Hiragino Sans" if sys.platform == "darwin" else "Yu Gothic UI"
+MONO = "Menlo" if sys.platform == "darwin" else "Consolas"
 
 
 def panel(parent, bg=PANEL, **kw):

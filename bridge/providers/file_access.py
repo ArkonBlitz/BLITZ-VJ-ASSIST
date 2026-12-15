@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import ntpath
+import unicodedata
 import re
 import sys
 import time
@@ -61,7 +62,7 @@ def path_key(path: str | Path) -> str:
             text = text[1:]
     if _WINDOWS:
         return ntpath.normcase(text.replace("/", "\\"))
-    return text.replace("\\", "/").casefold()
+    return unicodedata.normalize("NFC", text).casefold()
 
 
 def _xml_tracks(path: Path):
@@ -137,7 +138,7 @@ class FileAccessProvider:
         if not self._by_path:
             log.info("library index is empty; file-access identity disabled")
             return
-        roots = self._roots or self._derive_roots()
+        roots = (self._roots or self._derive_roots()) if needs_roots() else []
         if needs_roots() and not roots and not self._by_path:
             log.warning("could not work out where the library lives; load detection disabled")
             return
@@ -173,7 +174,10 @@ class FileAccessProvider:
             if self.rb6 or self.collection_xml:
                 # Never stat URLs, relative paths, devices or network resources
                 # supplied by a portable XML file.
-                if not re.match(r"^[a-zA-Z]:[\\/]", key):
+                if not _WINDOWS:
+                    if not key.startswith("/") or key.startswith("//"):
+                        continue
+                elif not re.match(r"^[a-zA-Z]:[\\/]", key):
                     continue
             index[key] = (artist or "Unknown Artist", title)
         self._by_path = index
@@ -205,7 +209,7 @@ class FileAccessProvider:
     def local_titles(self):
         """Expose local metadata only to the sender's optional header reader."""
         return tuple(set(pair for path, pair in self._by_path.items()
-                         if ntpath.isabs(path) and pair[0] != "Unknown Artist"))
+                         if (ntpath.isabs(path) if _WINDOWS else path.startswith("/")) and pair[0] != "Unknown Artist"))
 
     def _derive_roots(self) -> list[Path]:
         """Watch the folders the library actually lives in, not the whole disk."""

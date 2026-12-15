@@ -96,7 +96,11 @@ def proof(key, challenge):
 
 
 async def faders(send):
-    reader = MidiInput()
+    if sys.platform == "darwin":
+        from server.assist.mac_midi import MacMidiInput
+        reader = MacMidiInput()
+    else:
+        reader = MidiInput()
     previous = None
     try:
         while True:
@@ -163,10 +167,15 @@ async def join(code, *, sender=forward, notify=print):
     from server.assist.room import OPTIONS, authenticate, parse
 
     url, secret = parse(code)
+    tls = {}
+    if sys.platform == "darwin" and getattr(sys, "frozen", False):
+        import certifi
+        import ssl
+        tls["ssl"] = ssl.create_default_context(cafile=certifi.where())
     failures = 0
     while failures < 10:
         try:
-            async with websockets.connect(url, open_timeout=8, **OPTIONS) as peer:
+            async with websockets.connect(url, open_timeout=8, **OPTIONS, **tls) as peer:
                 send = await authenticate(peer, secret)
                 failures = 0
                 try:

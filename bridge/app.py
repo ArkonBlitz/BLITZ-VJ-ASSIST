@@ -154,8 +154,9 @@ def build_bridge_app(config: AppConfig, *, mock: bool = False, sender: bool = Fa
         )
 
     compatibility = current_compatibility()
-    local_only = bool(sender and not use_mock and deck_link_supported() and (
-        collection_xml or (compatibility.target_version or "").startswith("6.")))
+    mac_sender = sender and sys.platform == "darwin"
+    local_only = bool(sender and not use_mock and (mac_sender or (
+        deck_link_supported() and (collection_xml or (compatibility.target_version or "").startswith("6.")))))
     if use_mock:
         mock_provider = MockProvider(engine, decks=settings.decks)
         providers.append(mock_provider)
@@ -189,7 +190,7 @@ def build_bridge_app(config: AppConfig, *, mock: bool = False, sender: bool = Fa
         # Identity at load time: rekordbox opens the audio file when a track is
         # loaded, which History only records once it is played, six seconds
         # later. Watching the file system costs no process access at all.
-        files = (FileAccessProvider(engine, config, rb6=True, collection_xml=collection_xml)
+        files = (FileAccessProvider(engine, config, rb6=not mac_sender, collection_xml=collection_xml)
                  if local_only else FileAccessProvider(engine, config))
         providers.append(files)
         if settings.history_fallback_enabled and not local_only:
@@ -244,7 +245,7 @@ def build_bridge_app(config: AppConfig, *, mock: bool = False, sender: bool = Fa
         if sender and not use_mock:
             app.state.ctx.local_titles = await asyncio.to_thread(files.local_titles)
         if local_only:
-            if settings.read_apple_titles and settings.read_master_buttons and settings.auto_left_deck in (1, 2):
+            if deck_link_supported() and settings.read_apple_titles and settings.read_master_buttons and settings.auto_left_deck in (1, 2):
                 from bridge.apple_titles import LocalDeckReader, LocalTitles
                 index = await asyncio.to_thread(LocalTitles, app.state.ctx.local_titles)
                 reader = LocalDeckReader(engine, index, settings.auto_left_deck)
