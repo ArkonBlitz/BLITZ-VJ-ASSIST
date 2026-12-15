@@ -2,9 +2,16 @@
 
 **離れた場所にいるDJが次の曲をロードしたら、VJの手元で映像を準備できます。** DJはrekordboxでいつも通りに選曲し、VJは届いた曲名から動画を選びます。画面共有や、次の曲名をチャットで伝える作業は不要です。
 
-[BLITZ PULSE](https://github.com/ArkonBlitz/BLITZ_PULSE) から遠隔VJ向けの機能を独立させた、Windows向けの試験版です。**VJ ASSIST単体で動きます。** 1人でDJとVJを兼ねる場合にも使えます。
+[BLITZ PULSE](https://github.com/ArkonBlitz/BLITZ_PULSE) から遠隔VJ向けの機能を独立させた、WindowsでVJを担当し、WindowsまたはMacのDJとつながる試験版です。**VJ ASSIST単体で動きます。** 1人でDJとVJを兼ねる場合にも使えます。
 
-**[VJ用 Windows版をダウンロード](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST_Windows.zip)**　・　**[DJ用 Sender をダウンロード](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ_PULSE_DJ.zip)**　・　[詳しい操作ガイド](docs/VJ_ASSIST.md)
+## ダウンロード
+
+| 使う人 | Windows 64ビット | Mac・Apple Silicon | Mac・Intel |
+| --- | --- | --- | --- |
+| VJ | [VJ ASSIST](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST_Windows.zip) | 未対応 | 未対応 |
+| DJ | [DJ Sender](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ_PULSE_DJ.zip) | [DJ Sender 試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/download/v0.3.0-mac.1/BLITZ_DJ_Mac_arm64.zip) | [DJ Sender 試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/download/v0.3.0-mac.1/BLITZ_DJ_Mac_x86_64.zip) |
+
+[MacのDJ向け手順](#macでdjとして参加する)　・　[Windowsの詳しい操作ガイド](docs/VJ_ASSIST.md)
 
 | 担当 | 何を使う？ | 何をする？ |
 | --- | --- | --- |
@@ -50,13 +57,26 @@ VRChatで使うときは、OBSから配信先に送って、その**視聴用URL
 
 [Quick Tunnels](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) を使う試験用の接続です。公開されるのは中継用の入口だけです。招待を終了するかVJ ASSISTを再起動すると、以前のコードは使えません。
 
-### DJ側で接続する
+### WindowsでDJとして参加する
 
 1. **DJ用ZIP**を展開し、rekordboxを左右2デッキ表示にしてから `BlitzPulse-DJ.exe` を開きます。DJ用ZIPにはPythonとBridgeが入っています。
 2. 初回ガイドで招待コードを貼り付け、送信内容を確認して「接続して送信」を押します。「スキップ」した場合も通常画面から接続できます。
 3. 「送信中」になったら左右に違う曲をロードして、青のDECK 1とオレンジのDECK 2に正しい曲が出るか確認します。音は別途SYNCROOMに送ってください。
 
 待機中も試聴・未確定の候補を含む曲名、アーティスト、再生情報、MIDI値をVJと共有します。自動照合ではrekordboxの表示をDJのPC内で読み取ります。画面画像や音源ファイルはVJに送りません。Spotify曲名補完は初期設定でONです。候補の公開トラックIDをSpotifyに問い合わせます。接続前の「設定」でOFFにできます。[DJ向けの説明書](docs/DJ_Sender.txt)
+
+### MacでDJとして参加する
+
+1. Appleメニューの「このMacについて」を開きます。チップがM1・M2などのApple製なら **Apple Silicon**、プロセッサがIntelなら **Intel** のZIPを選びます。ZIPを展開し、`BlitzPulse-DJ.app` を「アプリケーション」に移動します。
+2. rekordboxとSenderを開き、VJから受け取った招待コードを貼り付けて「接続して送信」を押します。音声はSYNCROOMで別途送ります。
+3. 接続して少し待ってから、rekordboxで新しいローカル曲をロードします。Senderに曲名が出たら **「デッキを指定」→ DECK 1 または 2** を選びます。試聴でも候補が出るため曲名を確認してください。
+4. 自動検出できないときは **「曲を指定」** から探すか、曲名とアーティストを入力します。一覧が空なら、送信を終了してrekordboxからコレクションをXMLで書き出し、Senderの「設定」から選んで再接続します。接続前に既に開いていたファイルや、同じ曲の再ロードは検知できない場合があります。
+
+Mac版は左右、PLAY・MASTER、Apple Music・Spotifyの曲名を自動判定しません。配信曲は手入力できます。**VJ側では「本番に出す」か、両デッキに映像を割り当てて「縦フェーダー」「縦 ＋ 横」を使ってください。** PLAY 自動MIXはMac版Senderでは使えません。
+
+DDJ-FLX2 / FLX4 / FLX10（CH 1・2）のMIDI入力に試験対応しています。待機中も試聴を含む曲名・アーティストとフェーダー情報がVJに届きます。音源、XML、パス、画面は共有しません。[詳しい手順と制限](docs/DJ_Mac.txt)
+
+このMac試験版は開発用のアドホック署名です。AppleのDeveloper ID署名・公証がないため、macOSが起動をブロックする場合があります。実際のrekordbox・コントローラーとの組み合わせは未検証です。
 
 ### 自分でDJとVJを兼ねる
 
@@ -108,6 +128,18 @@ SYNCROOMの受信音には複数のメンバーが含まれます。**本番DJ�
 rekordbox 7.2.18 / 7.3.0向けです。PLAYは位置の動きから推定します。MASTERや再生位置の取得には管理者権限が必要な場合があります。6系はローカル曲のLOADのみ試験対応で、配信曲やPLAY 自動MIXは対象外です。
 
 ## 更新・開発・ライセンス
+
+### Mac版DJ Senderをビルドする
+
+GitHub Actions の「Mac DJ Sender」から手動実行できます。Apple Silicon版とIntel版を別々のMac上でビルドし、展開したアプリの起動と暗号化したローカル送受信を検査します。自分のMacでは、Tkを含むPython 3.11で次を実行します。
+
+```sh
+python3.11 -m venv .venv-mac
+.venv-mac/bin/python -m pip install --only-binary=:all: -r requirements-mac-dj.txt
+.venv-mac/bin/python scripts/package_mac_dj.py
+```
+
+出力先は `dist/BLITZ_DJ_Mac_arm64.zip` または `dist/BLITZ_DJ_Mac_x86_64.zip` です。
 
 ### Windows版の保存先と更新
 

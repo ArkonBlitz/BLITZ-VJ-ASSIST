@@ -18,6 +18,8 @@ DJはSYNCROOMへ音を送り、VJはその音を聴きながら映像を選び�
 
 ## DJ接続と曲頭の準備
 
+**MacのDJを招待するとき**　[Mac版Sender](DJ_Mac.txt) も同じ招待コード方式です。Mac側はローカル曲の候補から左右を指定します。PLAY・MASTERが届かないため、VJ側は手動で映像を出すか、両デッキに映像を割り当てて「縦フェーダー」などで操作してください。以下のPLAY連動はWindowsのDJ向けです。
+
 1. DJのPCでrekordboxを起動します。配布用のWindows版 BlitzPulse-DJ.exe にはPythonとBridgeを内蔵しています。ソース版のDJは setup.bat のあと start_sender.bat で同じ画面を開けます。従来のコマンド版（start_assist_dj.bat）や1台接続では[Bridge](http://127.0.0.1:8766/) を別途起動します。EXE版は `Start-Bridge.bat`、ソース版はプロジェクト直下のPowerShellから `.\.venv\Scripts\python.exe -m bridge` を実行します。
 2. VJ ASSISTの「音源・映像設定」→「DJの曲頭に合わせる」で接続方式を選びます。接続方式の変更は一度「DJ接続を解除」してから行います。
    - **自分でVDJ**なら「1台でVDJ・送受信テスト」→「DJに接続」。同じPC内だけでDJ情報の送受信を試します。送信アプリは不要です。直接つなぐ場合は「このPCのBridge」を選びます。
