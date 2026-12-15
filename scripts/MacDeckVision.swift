@@ -34,14 +34,18 @@ public func capture(_ pid: Int32, _ dest: UnsafeMutableRawPointer, _ capacity: I
             guard let window = windows.max(by: { $0.frame.width < $1.frame.width }) else { return }
             let filter = SCContentFilter(desktopIndependentWindow: window)
             let config = SCStreamConfiguration()
-            let width = Int(window.frame.width)
-            guard width <= 5120 else { return }
+            // Single-window capture ignores sourceRect. Match the window aspect
+            // ratio first, then keep only the top 420 points for layout detection.
+            let width = Int(window.frame.width), height = Int(window.frame.height)
+            guard width <= 5120, height <= 3200 else { return }
             config.width = width * 2
-            config.height = 840
-            config.sourceRect = CGRect(x: 0, y: 0, width: width, height: 420)
+            config.height = height * 2
+            config.scalesToFit = true
             config.showsCursor = false
             config.ignoreShadowsSingleWindow = true
-            result.image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+            let windowImage = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+            guard windowImage.width == config.width, windowImage.height == config.height else { return }
+            result.image = windowImage.cropping(to: CGRect(x: 0, y: 0, width: config.width, height: 840))
         } catch { return }
     }
     guard result.done.wait(timeout: .now() + 4) == .success, let image = result.image,
