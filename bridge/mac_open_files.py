@@ -39,6 +39,8 @@ def _run(args: list[str]) -> str | None:
             args,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=LSOF_TIMEOUT_SECONDS,
             check=False,
         )

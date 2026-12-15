@@ -1,4 +1,5 @@
 """Build the DJ Sender on a native macOS runner, then verify the exported app."""
+import ast
 import os
 from pathlib import Path
 import platform
@@ -20,13 +21,36 @@ def run(*args, **options):
 
 
 def audit(manifest):
-    text = manifest.read_text(encoding="utf-8")
+    # Analysis also records excluded module names. Only TOC triples describe
+    # actual payloads, including external binaries and package data.
+    def entries(node):
+        if isinstance(node, (tuple, list)):
+            if (len(node) == 3 and all(isinstance(s, str) for s in node)
+                    and Path(node[1]).is_absolute()):
+                yield node
+            else:
+                for child in node:
+                    yield from entries(child)
+
+    payloads = list(entries(ast.literal_eval(manifest.read_text(encoding="utf-8"))))
+    if not payloads:
+        raise SystemExit("PyInstaller input list is empty")
+    for name, source, kind in payloads:
+        path = Path(source).resolve()
+        if path.is_relative_to(ROOT):
+            rel = path.relative_to(ROOT)
+            if rel.parts[0] not in ("server", "bridge", ".venv", ".venv-mac"):
+                raise SystemExit("Unexpected project input: " + str(rel))
+            if rel.parts[0] in ("server", "bridge") and path.suffix != ".py":
+                raise SystemExit("Unexpected project asset: " + str(rel))
+    text = repr(payloads)
     forbidden = (r"bridge\.(?:windows_process|file_watch|observation|providers\.direct_memory|apple_titles)",
                  r"[/\\](?:tools|scripts[/\\]observe_[^/\\]*)[/\\]", r"[/\\]winrt[/\\]",
                  r"[/\\](?:config\.yaml|mapping\.json|blacklist\.json|\.env|assist-midi\.json)'",
                  r"[/\\](?:data|logs|videos)[/\\][^']*\.(?:sqlite3?|db|log|mp4|webm)'")
-    if any(re.search(p, text, re.I) for p in forbidden):
-        raise SystemExit("Unexpected Windows, diagnostic or user input in analysis")
+    for pattern in forbidden:
+        if re.search(pattern, text, re.I):
+            raise SystemExit("Unexpected Windows, diagnostic or user input in analysis: " + pattern)
     for name in ("bridge.mac_open_files", "server.assist.mac_midi", "rtmidi", "certifi"):
         if name not in text:
             raise SystemExit("Missing module: " + name)
@@ -60,6 +84,7 @@ def main():
         audit(work / "build" / NAME / "Analysis-00.toc")
         bundle = stage / (NAME + ".app")
         shutil.move(work / "out" / bundle.name, bundle)
+        run("/usr/bin/codesign", "--force", "--deep", "--sign", "-", "--timestamp=none", bundle)
         for source in ("LICENSE", "THIRD_PARTY_NOTICES.md", "docs/DJ_Mac.txt"):
             shutil.copy2(ROOT / source, stage)
         notices = work / "licenses.zip"

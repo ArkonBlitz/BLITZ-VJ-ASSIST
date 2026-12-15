@@ -62,7 +62,7 @@ def path_key(path: str | Path) -> str:
             text = text[1:]
     if _WINDOWS:
         return ntpath.normcase(text.replace("/", "\\"))
-    return unicodedata.normalize("NFC", text).casefold()
+    return unicodedata.normalize("NFC", text.replace("\\", "/")).casefold()
 
 
 def _xml_tracks(path: Path):
