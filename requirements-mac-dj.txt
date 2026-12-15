@@ -1,6 +1,7 @@
 fastapi==0.115.0
 websockets==13.1
-cryptography==51.0.1
+cryptography==51.0.1; platform_machine == "arm64"
+cryptography==48.0.1; platform_machine == "x86_64"
 python-dotenv==1.0.1
 PyYAML==6.0.2
 pydantic==2.9.2
