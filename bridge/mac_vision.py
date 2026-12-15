@@ -31,13 +31,15 @@ class Vision:
         h, w = pixels.shape
         out = c.create_string_buffer(2048)
         n = self.lib.vj_recognize(pixels.ctypes.data, w, h, out, len(out))
-        return out.raw[:n].decode("utf-8").strip()
+        self.result = n
+        return out.raw[:n].decode("utf-8").strip() if n > 0 else ""
 
     def check(self):
         for kind, expected in ((1, "ghostsequence"), (2, "bluebird")):
             pixels = np.zeros((96, 900), np.uint8)
             self.lib.vj_fixture(pixels.ctypes.data, kind)
+            assert (pixels < 128).sum() > 250, "Missing synthetic glyphs"
             text = self.text(pixels)
             if "".join(text.lower().split()) != expected:
-                raise RuntimeError(f"Vision synthetic text mismatch: {text!r}")
+                raise RuntimeError(f"Vision synthetic text mismatch: {text!r} status={self.result}, fixture={kind}")
         print("PASS Vision OCR, no screen access requested")

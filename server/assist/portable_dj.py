@@ -116,7 +116,7 @@ async def place_stream(ctx, deck, artist, title):
         reader.pin(deck, artist, title)
 
 
-async def transmit(code, status, display, bind, screen_left, spotify=SPOTIFY_DEFAULT, collection_xml=None):
+async def transmit(code, status, display, bind, screen_left, spotify=SPOTIFY_DEFAULT, collection_xml=None, *, mac_ocr=False):
     parse(code)
     status("内蔵Bridgeを準備しています…")
     app = bridge(screen_left=screen_left, spotify=spotify, collection_xml=collection_xml)
@@ -124,6 +124,11 @@ async def transmit(code, status, display, bind, screen_left, spotify=SPOTIFY_DEF
         if not MAC and app.state.ctx.local_only and not app.state.ctx.engine.is_provider_connected("file_access"):
             raise ValueError("XMLに読めるローカル曲がありません" if collection_xml else
                              "6系の曲一覧を開けません。コレクションXMLを選択してください")
+        if MAC and mac_ocr:
+            from bridge.mac_titles import ScreenTitles
+            ctx = app.state.ctx
+            ctx.title_reader = await asyncio.to_thread(ScreenTitles, ctx.engine, ctx.local_titles, screen_left)
+
         async def paired(peer, send):
             status("VJに接続済み   ／   送信中")
 
@@ -142,14 +147,17 @@ async def transmit(code, status, display, bind, screen_left, spotify=SPOTIFY_DEF
                     display(None, app.state.ctx.engine.snapshot())
                     await asyncio.sleep(.4)
 
-            task = asyncio.create_task(monitor())
+            tasks = [asyncio.create_task(monitor())]
+            if MAC and mac_ocr:
+                tasks.append(asyncio.create_task(app.state.ctx.title_reader.run()))
             bind(app.state.ctx, None)
             try:
                 await dj.forward(peer, publish, bridge_events=events)
             finally:
                 bind(None, None)
-                task.cancel()
-                await asyncio.gather(task, return_exceptions=True)
+                for task in tasks:
+                    task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
 
         status("VJに接続しています…")
         await dj.join(code, sender=paired, notify=status)
@@ -163,7 +171,7 @@ class Window:
         self.task = self.ctx = self.hint = self.picker = None
         self.collection_xml = None
         self.marker = marker or (DJ_HOME / "guide-v1.done")
-        self.read_titles = tk.BooleanVar(root, not MAC)
+        self.read_titles = tk.BooleanVar(root, True)
         self.reverse = tk.BooleanVar(root, False)
         self.spotify = tk.BooleanVar(root, SPOTIFY_DEFAULT)
         self.invitation = tk.StringVar(root)
@@ -176,7 +184,7 @@ class Window:
             version_reader = running_version
         self.version_reader = version_reader
 
-        root.title("BLITZ PULSE  /  DJ Sender")
+        root.title("BLITZ-VJ-ASSIST  /  DJ Sender")
         icon = tk.PhotoImage(master=root, width=32, height=32)
         icon.put(BG, to=(0,0,32,32))
         for i, h in enumerate((4,9,6,13,8,5,3)):
@@ -194,7 +202,7 @@ class Window:
         mark = canvas(top, 40, 34)
         mark.pack(side="left", padx=(20,8))
         pulse(mark, 3,17,BLUE,[3,7,12,5,15,10,4,8,3])
-        label(top,"BLITZ PULSE",19,FG,True,"Segoe UI").pack(side="left")
+        label(top,"BLITZ-VJ-ASSIST",18,FG,True,"Segoe UI").pack(side="left")
         label(top," /  DJ SENDER",15,SOFT,True,MONO).pack(side="left")
         self.nav = button(top, "ガイド", self.navigate)
         self.nav.pack(side="right", padx=(10,20))
@@ -239,7 +247,7 @@ class Window:
         self.code, self.paste_button = self._input(row, self.start)
         self.summary = label(box, "", 13, SOFT)
         self.summary.pack(fill="x")
-        self.privacy = label(box, "試聴を含む曲情報・MIDI値をVJへ送信。音声はSYNCROOMから送ってください。" if MAC else "試聴を含む曲情報・再生状態・MIDI値をVJへ送信。音声はSYNCROOMから送ってください。",13,SOFT)
+        self.privacy = label(box, "曲名・アーティスト・MIDI値をVJへ送信。画面照合はMac内で行い、画像は保存・送信しません。" if MAC else "試聴を含む曲情報・再生状態・MIDI値をVJへ送信。音声はSYNCROOMから送ってください。",13,SOFT)
         self.privacy.pack(fill="x", pady=(2,0))
 
         line = panel(self.main, BG, height=40)
@@ -324,14 +332,15 @@ class Window:
         self.explanation.pack(anchor="w",pady=(3,9))
         self.options=[]
         if MAC:
-            label(options,"ローカル曲のLOAD候補を自動検出します。",15,BLUE,True).pack(anchor="w",pady=4)
-            label(options,"左右は「デッキを指定」で選びます。未検出の曲は「曲を指定」から入力できます。\n配信曲の自動照合、PLAY・MASTERの取得には対応していません。",
+            label(options,"接続後、画面収録を許可すると左右の曲名をこのMac内で読み取ります。\nApple Music・Spotifyも対象です。画像は保存・送信しません。",
                   14,SOFT,justify="left").pack(anchor="w",pady=5)
         for var, text in ((self.read_titles,"曲名を自動照合　／　MASTER・曲名・アーティスト欄をこのPCで読み取る"),
                           (self.reverse,"左右を反転　／　左がDECK 2の場合のみ。フェーダーも反転"),
                           (self.spotify,SPOTIFY_CAPTION)):
-            if MAC and var is not self.reverse:
+            if MAC and var is self.spotify:
                 continue
+            if MAC and var is self.read_titles:
+                text = "画面照合  ／  rekordboxの左右2デッキから曲名とアーティストを取得"
             opt=tk.Checkbutton(options,text=text,variable=var,anchor="w",bg=PANEL,fg=FG,
                                selectcolor=WELL,activebackground=BUTTON,activeforeground=FG,
                                disabledforeground=MUTED,highlightthickness=0,bd=0,pady=6,
@@ -469,10 +478,12 @@ class Window:
 
     def update_options(self,*_):
         if MAC:
-            self.options[0].config(state="disabled" if self.task else "normal")
+            for option in self.options:
+                option.config(state="disabled" if self.task else "normal")
             source = "XML" if self.collection_xml else "コレクション"
             order = "左 D2・右 D1" if self.reverse.get() else "左 D1・右 D2"
-            self.summary.config(text=f"Mac   ／   {source}    {order}    LOAD候補 → デッキを指定")
+            mode = "画面照合 ON（画面収録の許可が必要）" if self.read_titles.get() else "画面照合 OFF ／ 左右は手動指定"
+            self.summary.config(text=f"Mac   ／   {source}    {order}    {mode}")
             self.mode_text.config(text="曲一覧が開けない場合は、rekordboxから書き出したXMLを選んでください。")
             return
         local = bool(self.collection_xml or (self.version or "").startswith("6."))
@@ -596,7 +607,9 @@ class Window:
         if snapshot:
             text = "取得中" if snapshot["rekordbox_connected"] else "接続待ち"
             if MAC and self.ctx:
-                if self.ctx.engine.is_provider_connected("file_access"):
+                if getattr(self.ctx, "title_reader", None):
+                    text = self.ctx.title_reader.status
+                elif self.ctx.engine.is_provider_connected("file_access"):
                     text = f"LOAD候補を検出中  ／  {len(self.ctx.local_titles)}曲"
                 else:
                     text = "手入力モード  ／  次回接続前に設定からXMLを選択"
@@ -626,7 +639,8 @@ class Window:
         self.show("main")
         left = (2 if self.reverse.get() else 1) if MAC or self.read_titles.get() else 0
         self.task = asyncio.create_task(transmit(self.invitation.get().strip(), self.status, self.display,
-                                                 self.bind, left, self.spotify.get(), self.collection_xml))
+                                                 self.bind, left, self.spotify.get(), self.collection_xml,
+                                                 **({"mac_ocr":self.read_titles.get()} if MAC else {})))
         self.update_options()
         for widget in (self.code,self.paste_button,self.xml_button,self.settings,self.nav):
             widget.config(state="disabled")
@@ -754,7 +768,9 @@ if __name__ == "__main__":
         for page in (0, 1, 2, "main", "settings", "main"):
             ui.show(page)
             root.update_idletasks()
-        if ui.spotify.get() or ui.read_titles.get() or not ui.valid_code():
+        from bridge.mac_vision import Vision
+        Vision().check()
+        if ui.spotify.get() or not ui.read_titles.get() or not ui.valid_code():
             raise RuntimeError("Unexpected Mac settings")
         asyncio.run(self_test())
         root.destroy()

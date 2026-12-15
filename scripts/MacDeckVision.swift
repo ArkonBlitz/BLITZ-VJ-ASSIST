@@ -4,6 +4,7 @@ import CoreGraphics
 import CoreText
 import ScreenCaptureKit
 import Vision
+import CoreML
 
 @_cdecl("vj_access")
 public func accessScreen(_ prompt: Int32) -> Int32 {
@@ -66,24 +67,38 @@ public func recognize(_ pixels: UnsafeRawPointer, _ width: Int32, _ height: Int3
                   bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: [],
                   provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
               else { return 0 }
+        // Vision needs enough space around a single line to detect its baseline.
+        let pageH = max(256, h+80), pageW = max(640,w+64)
+        guard let page = CGContext(data: nil, width: pageW, height: pageH, bitsPerComponent: 8,
+            bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return 0 }
+        page.setFillColor(gray: 1, alpha: 1)
+        page.fill(CGRect(x: 0,y: 0,width: pageW,height: pageH))
+        page.draw(image, in: CGRect(x: 24, y: (pageH-h)/2, width: w, height: h))
+        guard let rgb = page.makeImage() else { return 0 }
         let req = VNRecognizeTextRequest()
         req.recognitionLevel = .accurate
         req.recognitionLanguages = ["ja-JP", "en-US"]
         req.usesLanguageCorrection = false
-        req.usesCPUOnly = true
+        req.minimumTextHeight = 0.025
+        if let devices = try? req.supportedComputeStageDevices,
+           let cpu = devices[.main]?.first(where: { if case .cpu = $0 { return true }; return false }) {
+            req.setComputeDevice(cpu, for: .main)
+        }
         do {
-            try VNImageRequestHandler(cgImage: image, options: [:]).perform([req])
+            try VNImageRequestHandler(cgImage: rgb, options: [:]).perform([req])
+            if req.results?.isEmpty != false { return -2 }
             let rows = (req.results ?? []).sorted { $0.boundingBox.minX < $1.boundingBox.minX }
             var words: [String] = []
             for row in rows {
-                guard let candidate = row.topCandidates(1).first, candidate.confidence >= 0.45 else { return 0 }
+                guard let candidate = row.topCandidates(1).first, candidate.confidence >= 0.35 else { return -3 }
                 words.append(candidate.string)
             }
             let chars = Array(words.joined(separator: " ").utf8)
             guard chars.count > 0, chars.count < Int(capacity) else { return 0 }
             chars.withUnsafeBytes { output.copyMemory(from: $0.baseAddress!, byteCount: chars.count) }
             return Int32(chars.count)
-        } catch { return 0 }
+        } catch { return -1000 - Int32(clamping: (error as NSError).code) }
     }
 }
 

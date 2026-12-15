@@ -13,7 +13,7 @@ import zipfile
 from add_dj_notices import main as collect_notices
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "BlitzPulse-DJ"
+NAME = "BLITZ-VJ-ASSIST-DJ-Sender"
 
 
 def run(*args, **options):
@@ -65,7 +65,7 @@ def main():
     out.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="mac-dj-") as tmp:
         work = Path(tmp)
-        stage = work / "BLITZ_DJ_Mac"
+        stage = work / NAME
         stage.mkdir()
         args = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--windowed",
                 "--onedir", "--noupx", "--name", NAME, "--log-level", "WARN",
@@ -84,6 +84,9 @@ def main():
         audit(work / "build" / NAME / "Analysis-00.toc")
         bundle = stage / (NAME + ".app")
         shutil.move(work / "out" / bundle.name, bundle)
+        native = bundle / "Contents/Frameworks/MacDeckVision.dylib"
+        run("/usr/bin/xcrun", "swiftc", "-swift-version", "5", "-O", "-target",
+            f"{arch}-apple-macos14.0", "-emit-library", "scripts/MacDeckVision.swift", "-o", native)
         run("/usr/bin/codesign", "--force", "--deep", "--sign", "-", "--timestamp=none", bundle)
         for source in ("LICENSE", "THIRD_PARTY_NOTICES.md", "docs/DJ_Mac.txt"):
             shutil.copy2(ROOT / source, stage)
@@ -91,7 +94,8 @@ def main():
         collect_notices(notices)
         with zipfile.ZipFile(notices) as archive:
             archive.extractall(stage)
-        target = out / f"BLITZ_DJ_Mac_{arch}.zip"
+        cpu = "AppleSilicon" if arch == "arm64" else "Intel"
+        target = out / f"{NAME}-macOS-{cpu}.zip"
         run("/usr/bin/ditto", "-c", "-k", "--keepParent", "--norsrc", stage, target)
         unpack = work / "check 日本語"
         run("/usr/bin/ditto", "-x", "-k", target, unpack)
