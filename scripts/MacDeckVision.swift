@@ -72,13 +72,18 @@ public func recognize(_ pixels: UnsafeRawPointer, _ width: Int32, _ height: Int3
                   provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
               else { return 0 }
         // Vision needs enough space around a single line to detect its baseline.
-        let pageH = max(256, h+80), pageW = max(640,w+64)
+        // Resample small text once with edge smoothing. Pixel repetition
+        // creates jagged ascenders that Vision can mistake for round letters.
+        let scale = max(1, min(3, 155 / h, 4900 / w))
+        let lineW = w * scale, lineH = h * scale
+        let pageH = max(256, lineH+80), pageW = max(640,lineW+64)
         guard let page = CGContext(data: nil, width: pageW, height: pageH, bitsPerComponent: 8,
             bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
             bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return 0 }
         page.setFillColor(gray: 1, alpha: 1)
         page.fill(CGRect(x: 0,y: 0,width: pageW,height: pageH))
-        page.draw(image, in: CGRect(x: 24, y: (pageH-h)/2, width: w, height: h))
+        page.interpolationQuality = .high
+        page.draw(image, in: CGRect(x: 24, y: (pageH-lineH)/2, width: lineW, height: lineH))
         guard let rgb = page.makeImage() else { return 0 }
         for languages in [["ja-JP", "en-US"], ["en-US"]] {
             let req = VNRecognizeTextRequest()
@@ -98,8 +103,7 @@ public func recognize(_ pixels: UnsafeRawPointer, _ width: Int32, _ height: Int3
                 guard choices.count == rows.count else { continue }
                 let words = choices.map { $0.string }
                 let hasCJK = words.contains { $0.range(of: "[ぁ-ヿ一-龯]", options: .regularExpression) != nil }
-                let low = choices.contains { $0.confidence < 0.35 }
-                if low && !hasCJK && languages.count > 1 { continue }
+                if !hasCJK && languages.count > 1 { continue }
                 if choices.contains(where: { $0.confidence < 0.08 }) { return -3 }
                 let chars = Array(words.joined(separator: " ").utf8)
                 guard chars.count > 0, chars.count < Int(capacity) else { return 0 }

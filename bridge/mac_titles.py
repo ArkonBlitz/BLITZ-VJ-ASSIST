@@ -88,9 +88,7 @@ def read_line(vision, gray):
     if len(rs) < 14:
         return ""
     crop = gray[rs.min():rs.max()+1, cs.min():cs.max()+1]
-    factor = max(1, min(3, 60//len(crop), 4900//crop.shape[1]))
-    pixels = np.pad(crop.repeat(factor, 0).repeat(factor, 1), ((10,10),(14,14)),
-                    constant_values=255)
+    pixels = np.pad(crop, ((8,8),(10,10)), constant_values=255)
     return vision.text(pixels).strip()
 
 
