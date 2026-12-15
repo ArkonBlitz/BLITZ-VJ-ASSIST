@@ -124,7 +124,6 @@ class ScreenTitles:
         self.manual = {}
         self.current = {}
         self.cache = {}
-        self.seen = {}
         self.needs_input = set()
         self.status = "画面照合を準備中"
         self.vision = None

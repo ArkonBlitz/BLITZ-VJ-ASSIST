@@ -35,7 +35,7 @@ class Vision:
         return out.raw[:n].decode("utf-8").strip() if n > 0 else ""
 
     def check(self):
-        for kind, expected in ((1, "ghostsequence"), (2, "bluebird")):
+        for kind, expected in ((1, "ghostsequence"), (2, "bluebird"), (3, "ピースサイン")):
             pixels = np.zeros((96, 900), np.uint8)
             self.lib.vj_fixture(pixels.ctypes.data, kind)
             assert (pixels < 128).sum() > 250, "Missing synthetic glyphs"

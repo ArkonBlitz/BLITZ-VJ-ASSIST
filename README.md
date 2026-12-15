@@ -8,8 +8,8 @@
 
 | 使う人 | Windows 64ビット | Mac・Apple Silicon | Mac・Intel |
 | --- | --- | --- | --- |
-| VJ | [VJ ASSIST](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST_Windows.zip) | 未対応 | 未対応 |
-| DJ | [DJ Sender](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ_PULSE_DJ.zip) | [DJ Sender 試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/download/v0.3.0-mac.1/BLITZ_DJ_Mac_arm64.zip) | [DJ Sender 試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/download/v0.3.0-mac.1/BLITZ_DJ_Mac_x86_64.zip) |
+| VJ | [VJ ASSIST](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-Windows.zip) | 未対応 | 未対応 |
+| DJ | [DJ Sender](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-DJ-Sender-Windows.zip) | [DJ Sender 試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-DJ-Sender-macOS-AppleSilicon.zip) | [DJ Sender 試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-DJ-Sender-macOS-Intel.zip) |
 
 [MacのDJ向け手順](#macでdjとして参加する)　・　[Windowsの詳しい操作ガイド](docs/VJ_ASSIST.md)
 
@@ -25,7 +25,7 @@
 
 **VJ用、DJ用ともにPythonのインストールは不要です。** DJの参加やOBSの設定はあとで大丈夫です。手元の動画を1本用意してください。
 
-1. **展開する**　Windows 64ビット版で `BLITZ-VJ-ASSIST_Windows.zip` を右クリックし「すべて展開」を選びます。GitHubの「Source code」は開発用です。
+1. **展開する**　Windows 64ビット版で `BLITZ-VJ-ASSIST-Windows.zip` を右クリックし「すべて展開」を選びます。GitHubの「Source code」は開発用です。
 2. **起動する**　展開先の `BLITZ-VJ-ASSIST.exe` をダブルクリックします。起動には少し時間がかかります。黒いウィンドウは開いたままにします。
 3. **画面を確認する**　ブラウザが開いたら、右側のPROGRAMを確認します。自動で開かないときは[操作画面](http://127.0.0.1:8770/) に進みます。
 4. **動画を選ぶ**　「音源・映像設定」→「映像フォルダ」の「参照」で動画のあるフォルダを選び、「映像一覧を更新」を押します。候補を選ぶと、PREVIEWで無音の映像を確認できます。
@@ -59,7 +59,7 @@ VRChatで使うときは、OBSから配信先に送って、その**視聴用URL
 
 ### WindowsでDJとして参加する
 
-1. **DJ用ZIP**を展開し、rekordboxを左右2デッキ表示にしてから `BlitzPulse-DJ.exe` を開きます。DJ用ZIPにはPythonとBridgeが入っています。
+1. **DJ用ZIP**を展開し、rekordboxを左右2デッキ表示にしてから `BLITZ-VJ-ASSIST-DJ-Sender.exe` を開きます。DJ用ZIPにはPythonとBridgeが入っています。
 2. 初回ガイドで招待コードを貼り付け、送信内容を確認して「接続して送信」を押します。「スキップ」した場合も通常画面から接続できます。
 3. 「送信中」になったら左右に違う曲をロードして、青のDECK 1とオレンジのDECK 2に正しい曲が出るか確認します。音は別途SYNCROOMに送ってください。
 
@@ -67,12 +67,16 @@ VRChatで使うときは、OBSから配信先に送って、その**視聴用URL
 
 ### MacでDJとして参加する
 
-1. Appleメニューの「このMacについて」を開きます。チップがM1・M2などのApple製なら **Apple Silicon**、プロセッサがIntelなら **Intel** のZIPを選びます。ZIPを展開し、`BlitzPulse-DJ.app` を「アプリケーション」に移動します。
-2. rekordboxとSenderを開き、VJから受け取った招待コードを貼り付けて「接続して送信」を押します。音声はSYNCROOMで別途送ります。
-3. 接続して少し待ってから、rekordboxで新しいローカル曲をロードします。Senderに曲名が出たら **「デッキを指定」→ DECK 1 または 2** を選びます。試聴でも候補が出るため曲名を確認してください。
-4. 自動検出できないときは **「曲を指定」** から探すか、曲名とアーティストを入力します。一覧が空なら、送信を終了してrekordboxからコレクションをXMLで書き出し、Senderの「設定」から選んで再接続します。接続前に既に開いていたファイルや、同じ曲の再ロードは検知できない場合があります。
+1. Appleメニューの「このMacについて」を開きます。チップがM1・M2などのApple製なら **Apple Silicon**、プロセッサがIntelなら **Intel** のZIPを選びます。ZIPを展開し、`BLITZ-VJ-ASSIST-DJ-Sender.app` を「アプリケーション」に移動します。
+2. rekordboxを左右2デッキ表示にします。Senderの「設定」で **画面照合** がONになっていることを確認し、招待コードで接続します。音はSYNCROOMで送ります。
+3. **macOS 14以降**で画面収録を許可します。必要なら「システム設定」→「プライバシーとセキュリティ」で画面収録の設定を確認し、Senderを再起動して接続し直してください。rekordboxは最小化せず、曲名が見えるようにウィンドウを広げてください。
+4. **左にApple Music、右にSpotifyなど、別の曲をロード**し、SenderのDECK 1・2とVJ画面の両方に曲名が届くか確認します。再生は不要です。左右が逆なら接続前に「左右を反転」を選んでください。
 
-Mac版は左右、PLAY・MASTER、Apple Music・Spotifyの曲名を自動判定しません。配信曲は手入力できます。**VJ側では「本番に出す」か、両デッキに映像を割り当てて「縦フェーダー」「縦 ＋ 横」を使ってください。** PLAY 自動MIXはMac版Senderでは使えません。
+画面照合はMac内で行います。rekordboxのウィンドウ上部から曲名とアーティストを読み取り、同じ結果を繰り返し確認してから反映します。Apple MusicやSpotifyのアカウント情報、APIキーは不要です。長い曲名の省略やレイアウトの違いで読み取りに失敗する場合があります。間違っていたら「曲を指定」で修正してください。
+
+画面収録を許可しない場合は「画面照合」をOFFにできます。ローカル曲は接続後に開いたファイルの候補から「デッキを指定」で左右を選べます。曲一覧が空なら、送信を終了し、rekordboxのコレクションXMLを「設定」で選択して再接続してください。
+
+Mac版はPLAY・MASTERを取得しません。**VJ側では「本番に出す」か、両デッキに映像を割り当てて「縦フェーダー」「縦 ＋ 横」を使ってください。** PLAY 自動MIXはMac版Senderでは使えません。
 
 DDJ-FLX2 / FLX4 / FLX10（CH 1・2）のMIDI入力に試験対応しています。待機中も試聴を含む曲名・アーティストとフェーダー情報がVJに届きます。音源、XML、パス、画面は共有しません。[詳しい手順と制限](docs/DJ_Mac.txt)
 
@@ -131,7 +135,7 @@ rekordbox 7.2.18 / 7.3.0向けです。PLAYは位置の動きから推定しま�
 
 ### Mac版DJ Senderをビルドする
 
-GitHub Actions の「Mac DJ Sender」から手動実行できます。Apple Silicon版とIntel版を別々のMac上でビルドし、展開したアプリの起動と暗号化したローカル送受信を検査します。自分のMacでは、Tkを含むPython 3.11で次を実行します。
+GitHub Actions の「Mac DJ Sender」から手動実行できます。Apple Silicon版とIntel版を別々のMac上でビルドし、展開したアプリの起動と暗号化したローカル送受信を検査します。自分のMacでは、XcodeのSwiftコンパイラとmacOS 14以降のSDK、Tkを含むPython 3.11で次を実行します。
 
 ```sh
 python3.11 -m venv .venv-mac
@@ -139,7 +143,7 @@ python3.11 -m venv .venv-mac
 .venv-mac/bin/python scripts/package_mac_dj.py
 ```
 
-出力先は `dist/BLITZ_DJ_Mac_arm64.zip` または `dist/BLITZ_DJ_Mac_x86_64.zip` です。
+出力先は `dist/BLITZ-VJ-ASSIST-DJ-Sender-macOS-AppleSilicon.zip` または `dist/BLITZ-VJ-ASSIST-DJ-Sender-macOS-Intel.zip` です。
 
 ### Windows版の保存先と更新
 
@@ -167,7 +171,7 @@ Senderをソースから動かす場合は `start_sender.bat` を使います。
 .\scripts\package_assist_dj.ps1
 ```
 
-出力先は `dist/BLITZ-VJ-ASSIST_Windows.zip` と `dist/BLITZ_PULSE_DJ.zip` です。コマンド版の `start_assist_dj.bat` は別途Bridgeを使います。
+出力先は `dist/BLITZ-VJ-ASSIST-Windows.zip` と `dist/BLITZ-VJ-ASSIST-DJ-Sender-Windows.zip` です。コマンド版の `start_assist_dj.bat` は別途Bridgeを使います。
 
 通常のローカル照合にAPIキーは不要です。YouTube Data API検索を使う場合だけ、自分のキーを `.env` の `YOUTUBE_API_KEY` に設定してください。外部動画は埋め込みの可否や通信状態によって再生できない場合があります。音楽・映像は利用許諾の範囲内で使い、外部サービスの利用条件を確認してください。
 

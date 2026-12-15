@@ -76,29 +76,34 @@ public func recognize(_ pixels: UnsafeRawPointer, _ width: Int32, _ height: Int3
         page.fill(CGRect(x: 0,y: 0,width: pageW,height: pageH))
         page.draw(image, in: CGRect(x: 24, y: (pageH-h)/2, width: w, height: h))
         guard let rgb = page.makeImage() else { return 0 }
-        let req = VNRecognizeTextRequest()
-        req.recognitionLevel = .accurate
-        req.recognitionLanguages = ["ja-JP", "en-US"]
-        req.usesLanguageCorrection = false
-        req.minimumTextHeight = 0.025
-        if let devices = try? req.supportedComputeStageDevices,
-           let cpu = devices[.main]?.first(where: { if case .cpu = $0 { return true }; return false }) {
-            req.setComputeDevice(cpu, for: .main)
-        }
-        do {
-            try VNImageRequestHandler(cgImage: rgb, options: [:]).perform([req])
-            if req.results?.isEmpty != false { return -2 }
-            let rows = (req.results ?? []).sorted { $0.boundingBox.minX < $1.boundingBox.minX }
-            var words: [String] = []
-            for row in rows {
-                guard let candidate = row.topCandidates(1).first, candidate.confidence >= 0.35 else { return -3 }
-                words.append(candidate.string)
+        for languages in [["ja-JP", "en-US"], ["en-US"]] {
+            let req = VNRecognizeTextRequest()
+            req.recognitionLevel = .accurate
+            req.recognitionLanguages = languages
+            req.usesLanguageCorrection = false
+            req.minimumTextHeight = 0.025
+            if let devices = try? req.supportedComputeStageDevices,
+               let cpu = devices[.main]?.first(where: { if case .cpu = $0 { return true }; return false }) {
+                req.setComputeDevice(cpu, for: .main)
             }
-            let chars = Array(words.joined(separator: " ").utf8)
-            guard chars.count > 0, chars.count < Int(capacity) else { return 0 }
-            chars.withUnsafeBytes { output.copyMemory(from: $0.baseAddress!, byteCount: chars.count) }
-            return Int32(chars.count)
-        } catch { return -1000 - Int32(clamping: (error as NSError).code) }
+            do {
+                try VNImageRequestHandler(cgImage: rgb, options: [:]).perform([req])
+                if req.results?.isEmpty != false { continue }
+                let rows = (req.results ?? []).sorted { $0.boundingBox.minX < $1.boundingBox.minX }
+                let choices = rows.compactMap { $0.topCandidates(1).first }
+                guard choices.count == rows.count else { continue }
+                let words = choices.map { $0.string }
+                let hasCJK = words.contains { $0.range(of: "[ぁ-ヿ一-龯]", options: .regularExpression) != nil }
+                let low = choices.contains { $0.confidence < 0.35 }
+                if low && !hasCJK && languages.count > 1 { continue }
+                if choices.contains(where: { $0.confidence < 0.08 }) { return -3 }
+                let chars = Array(words.joined(separator: " ").utf8)
+                guard chars.count > 0, chars.count < Int(capacity) else { return 0 }
+                chars.withUnsafeBytes { output.copyMemory(from: $0.baseAddress!, byteCount: chars.count) }
+                return Int32(chars.count)
+            } catch { return -1000 - Int32(clamping: (error as NSError).code) }
+        }
+        return -2
     }
 }
 
@@ -109,9 +114,9 @@ public func fixture(_ pixels: UnsafeMutableRawPointer, _ kind: Int32) {
         bytesPerRow: 900, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0) else { return }
     context.setFillColor(gray: 1, alpha: 1)
     context.fill(CGRect(x: 0, y: 0, width: 900, height: 96))
-    let text = kind == 1 ? "Ghost Sequence" : "Blue Bird"
+    let text = kind == 1 ? "Ghost Sequence" : (kind == 2 ? "Blue Bird" : "ピースサイン")
     let attrs: [NSAttributedString.Key: Any] = [
-        NSAttributedString.Key(kCTFontAttributeName as String): CTFontCreateWithName("Helvetica-Bold" as CFString, 54, nil),
+        NSAttributedString.Key(kCTFontAttributeName as String): CTFontCreateWithName((kind == 3 ? "HiraginoSans-W6" : "Helvetica-Bold") as CFString, 54, nil),
         NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0, alpha: 1)
     ]
     context.textPosition = CGPoint(x: 14, y: 26)

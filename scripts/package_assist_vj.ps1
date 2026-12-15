@@ -47,7 +47,7 @@ try {
     $files = @($exe,'docs\VJ_Windows.txt','docs\VJ_ASSIST.md','LICENSE','THIRD_PARTY_NOTICES.md',
                'scripts\Start-Bridge.bat','scripts\Setup-MIDI.bat')
     Copy-Item -LiteralPath $files -Destination $release -Force
-    $zip = Join-Path $dist 'BLITZ-VJ-ASSIST_Windows.zip'
+    $zip = Join-Path $dist 'BLITZ-VJ-ASSIST-Windows.zip'
     Compress-Archive -LiteralPath $files -DestinationPath $zip -Force
     & $python scripts/add_dj_notices.py $zip
     if ($LASTEXITCODE -ne 0) { throw 'Could not include dependency notices' }

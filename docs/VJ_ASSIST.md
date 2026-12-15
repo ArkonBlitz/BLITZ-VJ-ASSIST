@@ -4,7 +4,7 @@ DJはSYNCROOMへ音を送り、VJはその音を聴きながら映像を選び�
 
 ## 初回の準備
 
-1. **EXE版**は [VJ用ZIP](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST_Windows.zip) を「すべて展開」し、`BLITZ-VJ-ASSIST.exe` を起動します。Pythonの準備は不要です。ソース版は初回だけ `setup.bat` を実行し、`start_assist.bat` で起動します。
+1. **EXE版**は [VJ用ZIP](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-Windows.zip) を「すべて展開」し、`BLITZ-VJ-ASSIST.exe` を起動します。Pythonの準備は不要です。ソース版は初回だけ `setup.bat` を実行し、`start_assist.bat` で起動します。
 2. 黒いウィンドウは開いたままにしてください。EXE版では保存先が `%LOCALAPPDATA%\BLITZ VJ ASSIST` になります。1台接続には同梱の `Start-Bridge.bat`、独自のMIDI設定には `Setup-MIDI.bat` を使います。
 3. [操作画面](http://127.0.0.1:8770/) の「音源・映像設定」を開きます。外部動画を手動選択する場合は音源・動画登録を省略できます。音声照合も使う場合はまず手持ちの数曲だけ入れたフォルダで「指紋を追加・更新」を試してください。MP3、FLAC、WAV、M4A、AAC、OGG、AIFF、Opusなどを対象に、サブフォルダも読み取ります。曲名とアーティストにはタグを優先し、曲名タグがないときは `アーティスト - 曲名` のファイル名を利用できます。
 4. ローカル動画のフォルダを選び「映像一覧を更新」を押します。無音で再生します。再生できる形式はブラウザやOBSの環境によって異なります。最初にWebMなどで試してください。
@@ -18,12 +18,12 @@ DJはSYNCROOMへ音を送り、VJはその音を聴きながら映像を選び�
 
 ## DJ接続と曲頭の準備
 
-**MacのDJを招待するとき**　[Mac版Sender](DJ_Mac.txt) も同じ招待コード方式です。Mac側はローカル曲の候補から左右を指定します。PLAY・MASTERが届かないため、VJ側は手動で映像を出すか、両デッキに映像を割り当てて「縦フェーダー」などで操作してください。以下のPLAY連動はWindowsのDJ向けです。
+**MacのDJを招待するとき**　[Mac版Sender](DJ_Mac.txt) も同じ招待コード方式です。macOS 14以降では画面収録を許可すると、左右2デッキの表示からApple Music・Spotifyの曲名とアーティストを読み取ります。画面照合をOFFにした場合は手動指定が可能です。PLAY・MASTERが届かないため、VJ側は手動で映像を出すか、両デッキに映像を割り当てて「縦フェーダー」などで操作してください。以下のPLAY連動はWindowsのDJ向けです。
 
-1. DJのPCでrekordboxを起動します。配布用のWindows版 BlitzPulse-DJ.exe にはPythonとBridgeを内蔵しています。ソース版のDJは setup.bat のあと start_sender.bat で同じ画面を開けます。従来のコマンド版（start_assist_dj.bat）や1台接続では[Bridge](http://127.0.0.1:8766/) を別途起動します。EXE版は `Start-Bridge.bat`、ソース版はプロジェクト直下のPowerShellから `.\.venv\Scripts\python.exe -m bridge` を実行します。
+1. DJのPCでrekordboxを起動します。配布用のWindows版 BLITZ-VJ-ASSIST-DJ-Sender.exe にはPythonとBridgeを内蔵しています。ソース版のDJは setup.bat のあと start_sender.bat で同じ画面を開けます。従来のコマンド版（start_assist_dj.bat）や1台接続では[Bridge](http://127.0.0.1:8766/) を別途起動します。EXE版は `Start-Bridge.bat`、ソース版はプロジェクト直下のPowerShellから `.\.venv\Scripts\python.exe -m bridge` を実行します。
 2. VJ ASSISTの「音源・映像設定」→「DJの曲頭に合わせる」で接続方式を選びます。接続方式の変更は一度「DJ接続を解除」してから行います。
    - **自分でVDJ**なら「1台でVDJ・送受信テスト」→「DJに接続」。同じPC内だけでDJ情報の送受信を試します。送信アプリは不要です。直接つなぐ場合は「このPCのBridge」を選びます。
-   - **外部DJを招待**する場合はVJ側に cloudflared が必要です。「接続設定」（未接続なら「音源・映像設定」→「DJの曲頭に合わせる」）から既存の接続を解除し、「外部DJを招待（VPN不要）」→「招待を作成」を押します。DJ LINEUPの各枠の「招待コードをコピー」で別々のコードを本人だけに渡します。DJは `BlitzPulse-DJ.exe` に貼り付け「接続して送信」を押します。1コード1接続、最大6人です。待機中も試聴や未確定曲を含む曲情報、再生状態、フェーダー値を共有します。音源やパス、OBSや管理画面は公開しません。全員未接続で15分経つか「招待を終了」で全コードが失効します。[Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) は一時テスト用のため、事前に接続を確認してください。
+   - **外部DJを招待**する場合はVJ側に cloudflared が必要です。「接続設定」（未接続なら「音源・映像設定」→「DJの曲頭に合わせる」）から既存の接続を解除し、「外部DJを招待（VPN不要）」→「招待を作成」を押します。DJ LINEUPの各枠の「招待コードをコピー」で別々のコードを本人だけに渡します。DJは `BLITZ-VJ-ASSIST-DJ-Sender.exe` に貼り付け「接続して送信」を押します。1コード1接続、最大6人です。待機中も試聴や未確定曲を含む曲情報、再生状態、フェーダー値を共有します。音源やパス、OBSや管理画面は公開しません。全員未接続で15分経つか「招待を終了」で全コードが失効します。[Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) は一時テスト用のため、事前に接続を確認してください。
    - **本番DJの交代**では、待機枠の曲名をクリックして映像を検索し、DJ番号とDeckを確認して割り当てます。MIXERで「PLAY 自動MIX」を選び、該当枠の「本番DJにする」を押します。最初も手動選択が必要です。HOLD中の交代はできません。切断時は他のDJに自動交代しません。SYNCROOM音量連動がOFFの場合、音声は別途切り替えてください。
    - 従来のVPN接続はDJ送信側で `vpn` と入力します。平文のWebSocketなので信頼できる暗号化VPN内で使用し、TCP 8771を外部に公開しないでください。
 3. 「DJ LOAD」に曲名が出れば受信できています。クリックすると検索語が入ります。デッキ未確定は試聴の可能性もあります。1台接続で実機を確認できたら「Deck 1 に確定」「Deck 2 に確定」でBridgeへ反映できます。「音源未登録・重複など」と表示された曲も手動検索とVJ DBは使えます。曲頭の自動出力には、接続前に「未登録の曲はこのPCのrekordboxから探し…」を選ぶと、曲名とアーティストが一意に一致した音源だけを指紋登録できます。

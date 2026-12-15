@@ -1,6 +1,6 @@
-BLITZ PULSE  /  DJ SENDER　Windows 64bit
+BLITZ-VJ-ASSIST  /  DJ SENDER　Windows 64bit
 
-BlitzPulse-DJ.exe を開きます。Python・別のBridge・VPNの導入は不要です。
+BLITZ-VJ-ASSIST-DJ-Sender.exe を開きます。Python・別のBridge・VPNの導入は不要です。
 
 初回ガイド
 1. 準備　rekordboxを起動し、左右2デッキ表示にします。音声は別途SYNCROOMで送ってください。
