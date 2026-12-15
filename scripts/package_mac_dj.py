@@ -98,7 +98,7 @@ def main():
         app = unpack / stage.name / bundle.name
         exe = app / "Contents/MacOS" / NAME
         run("/usr/bin/codesign", "--verify", "--deep", "--strict", app)
-        run("/usr/bin/lipo", "-verify_arch", arch, exe)
+        run("/usr/bin/lipo", exe, "-verify_arch", arch)
         clean = {k: v for k, v in os.environ.items() if not k.startswith(("PYTHON","DYLD_","TCL_","TK_"))}
         clean["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
         run(exe, "--self-test", cwd=unpack, env=clean)
