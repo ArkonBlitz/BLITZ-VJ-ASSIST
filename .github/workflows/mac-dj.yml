@@ -1,6 +1,12 @@
 name: Mac DJ Sender
 on:
   workflow_dispatch:
+    inputs:
+      apple_runner:
+        description: Apple Silicon build environment
+        type: choice
+        default: macos-26
+        options: [macos-26, macos-15]
   push:
     branches: [codex/mac-sender]
 permissions:
@@ -15,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-26
+          - runner: ${{ inputs.apple_runner == 'macos-15' && 'macos-15' || 'macos-26' }}
             arch: arm64
             cpu: AppleSilicon
           - runner: macos-15-intel
