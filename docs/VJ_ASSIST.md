@@ -1,11 +1,11 @@
-# VJ ASSIST（Windowsソース版・試験版）
+# VJ ASSIST（Windows版・試験版）
 
 DJはSYNCROOMへ音を送り、VJはその音を聴きながら映像を選びます。受信音だけで動きます。曲頭に備えたい場合は、DJ側のBridgeから選曲と再生の通知を受け取れます。画面共有は不要です。
 
 ## 初回の準備
 
-1. ソース版の環境がない場合は `setup.bat` でセットアップします。BLITZ PULSE本体のインストールは不要です。
-2. `start_assist.bat` を実行します。管理者権限は不要です。PyAV または cryptography がない場合は初回に仮想環境へ PyAV 16.0.1 と cryptography 51.0.1 をインストールします。その際はインターネット接続が必要です。
+1. **EXE版**は [VJ用ZIP](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST_Windows.zip) を「すべて展開」し、`BLITZ-VJ-ASSIST.exe` を起動します。Pythonの準備は不要です。ソース版は初回だけ `setup.bat` を実行し、`start_assist.bat` で起動します。
+2. 黒いウィンドウは開いたままにしてください。EXE版では保存先が `%LOCALAPPDATA%\BLITZ VJ ASSIST` になります。1台接続には同梱の `Start-Bridge.bat`、独自のMIDI設定には `Setup-MIDI.bat` を使います。
 3. [操作画面](http://127.0.0.1:8770/) の「音源・映像設定」を開きます。外部動画を手動選択する場合は音源・動画登録を省略できます。音声照合も使う場合はまず手持ちの数曲だけ入れたフォルダで「指紋を追加・更新」を試してください。MP3、FLAC、WAV、M4A、AAC、OGG、AIFF、Opusなどを対象に、サブフォルダも読み取ります。曲名とアーティストにはタグを優先し、曲名タグがないときは `アーティスト - 曲名` のファイル名を利用できます。
 4. ローカル動画のフォルダを選び「映像一覧を更新」を押します。無音で再生します。再生できる形式はブラウザやOBSの環境によって異なります。最初にWebMなどで試してください。
 5. SYNCROOMでDJと同じルームに入り、操作画面の「AUDIO IN」で **Yamaha SYNCROOM Driver** を選び「受信開始」を押します。メーターが動くか確認します。入力一覧にない場合は、Windows版のドライバーを確認して更新ボタンを押してください。選んだ入力を開けない場合、別のマイクやPC全体の音には切り替えません。
@@ -18,7 +18,7 @@ DJはSYNCROOMへ音を送り、VJはその音を聴きながら映像を選び�
 
 ## DJ接続と曲頭の準備
 
-1. DJのPCでrekordboxを起動します。配布用のWindows版 BlitzPulse-DJ.exe にはPythonとBridgeを内蔵しています。ソース版のDJは setup.bat のあと start_sender.bat で同じ画面を開けます。従来のコマンド版（start_assist_dj.bat）や1台接続では[Bridge](http://127.0.0.1:8766/) を別途起動します。セットアップ後にプロジェクト直下のPowerShellから `.\.venv\Scripts\python.exe -m bridge` を実行します。
+1. DJのPCでrekordboxを起動します。配布用のWindows版 BlitzPulse-DJ.exe にはPythonとBridgeを内蔵しています。ソース版のDJは setup.bat のあと start_sender.bat で同じ画面を開けます。従来のコマンド版（start_assist_dj.bat）や1台接続では[Bridge](http://127.0.0.1:8766/) を別途起動します。EXE版は `Start-Bridge.bat`、ソース版はプロジェクト直下のPowerShellから `.\.venv\Scripts\python.exe -m bridge` を実行します。
 2. VJ ASSISTの「音源・映像設定」→「DJの曲頭に合わせる」で接続方式を選びます。接続方式の変更は一度「DJ接続を解除」してから行います。
    - **自分でVDJ**なら「1台でVDJ・送受信テスト」→「DJに接続」。同じPC内だけでDJ情報の送受信を試します。送信アプリは不要です。直接つなぐ場合は「このPCのBridge」を選びます。
    - **外部DJを招待**する場合はVJ側に cloudflared が必要です。「接続設定」（未接続なら「音源・映像設定」→「DJの曲頭に合わせる」）から既存の接続を解除し、「外部DJを招待（VPN不要）」→「招待を作成」を押します。DJ LINEUPの各枠の「招待コードをコピー」で別々のコードを本人だけに渡します。DJは `BlitzPulse-DJ.exe` に貼り付け「接続して送信」を押します。1コード1接続、最大6人です。待機中も試聴や未確定曲を含む曲情報、再生状態、フェーダー値を共有します。音源やパス、OBSや管理画面は公開しません。全員未接続で15分経つか「招待を終了」で全コードが失効します。[Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) は一時テスト用のため、事前に接続を確認してください。
@@ -83,7 +83,7 @@ DJ接続中は、DJのPCで読み取った左縦・右縦・横の位置を0〜1
 
 **DDJ-FLX10 は CH 1・2 のみ試験対応です。** [公式MIDI表 M1・M2・M11](https://www.pioneerdj.com/-/media/pioneerdj/software-info/controller/ddj-flx10/ddj-flx10_midi_message_list_j1.pdf#page=2) に合わせて、縦・横と各チャンネルの A / THRU / B の切替を読み取ります。音を出す前に両方のスイッチを一度切り替えて元に戻し、Senderの表示を確認してください。THRUは横フェーダーの影響を受けません。M11のチャンネル表記には曖昧さがあり、CH 1・2の別々の信号を模擬テストした段階です。VJ側の A* / B* は未受信で、標準の左A・右Bで計算しています。実機と表示が合わない場合は「縦フェーダー」を使用してください。学習済みの独自設定ではASSIGNを取得しません。
 
-別機種では、DJ側で送信アプリを閉じ、同じPCのDJ接続も解除してから `setup_assist_midi.bat` を実行します。機器を選び、各フェーダーを下から上、横は左から右に動かします。使わないフェーダーは s で省略できます。保存すると `data/assist-midi.json` に機器名と割り当てを1機種分記録します。DJ接続または送信アプリを再開してください。絶対値のMIDI CCに対応します。HID専用機、同名の入力が複数ある場合、他アプリが入力を占有する場合などは利用できません。
+別機種では、DJ側で送信アプリを閉じ、同じPCのDJ接続も解除してから EXE版は `Setup-MIDI.bat`、ソース版は `setup_assist_midi.bat` を実行します。機器を選び、各フェーダーを下から上、横は左から右に動かします。使わないフェーダーは s で省略できます。保存すると `data/assist-midi.json` に機器名と割り当てを1機種分記録します。DJ接続または送信アプリを再開してください。絶対値のMIDI CCに対応します。HID専用機、同名の入力が複数ある場合、他アプリが入力を占有する場合などは利用できません。
 
 ## VJ側のOBS
 

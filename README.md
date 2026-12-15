@@ -4,7 +4,7 @@
 
 [BLITZ PULSE](https://github.com/ArkonBlitz/BLITZ_PULSE) から遠隔VJ向けの機能を独立させた、Windows向けの試験版です。**VJ ASSIST単体で動きます。** 1人でDJとVJを兼ねる場合にも使えます。
 
-**[VJ用のソースをダウンロード](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/archive/refs/heads/main.zip)**　・　**[DJ用 Sender をダウンロード](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/download/v0.1.0/BLITZ_PULSE_DJ.zip)**　・　[詳しい操作ガイド](docs/VJ_ASSIST.md)
+**[VJ用 Windows版をダウンロード](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST_Windows.zip)**　・　**[DJ用 Sender をダウンロード](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ_PULSE_DJ.zip)**　・　[詳しい操作ガイド](docs/VJ_ASSIST.md)
 
 | 担当 | 何を使う？ | 何をする？ |
 | --- | --- | --- |
@@ -16,11 +16,11 @@
 
 ## まず1本、ブラウザに映してみる
 
-DJの参加やOBSの設定はあとで大丈夫です。手元の動画を1本用意してください。
+**VJ用、DJ用ともにPythonのインストールは不要です。** DJの参加やOBSの設定はあとで大丈夫です。手元の動画を1本用意してください。
 
-1. **準備する**　Windows 11で [Python 3.11の64ビット版](https://www.python.org/downloads/windows/) を用意し、VJ用のZIPを「すべて展開」します。Python 3.12・3.13もセットアップの対象です。
-2. **初回だけ**　展開したフォルダの `setup.bat` をダブルクリックします。必要なライブラリをダウンロードするので、完了まで待ちます。
-3. **起動する**　`start_assist.bat` を開きます。黒いウィンドウを開いたまま、[操作画面](http://127.0.0.1:8770/) に進みます。
+1. **展開する**　Windows 64ビット版で `BLITZ-VJ-ASSIST_Windows.zip` を右クリックし「すべて展開」を選びます。GitHubの「Source code」は開発用です。
+2. **起動する**　展開先の `BLITZ-VJ-ASSIST.exe` をダブルクリックします。起動には少し時間がかかります。黒いウィンドウは開いたままにします。
+3. **画面を確認する**　ブラウザが開いたら、右側のPROGRAMを確認します。自動で開かないときは[操作画面](http://127.0.0.1:8770/) に進みます。
 4. **動画を選ぶ**　「音源・映像設定」→「映像フォルダ」の「参照」で動画のあるフォルダを選び、「映像一覧を更新」を押します。候補を選ぶと、PREVIEWで無音の映像を確認できます。
 5. **本番に出す**　「本番に出す」を押して、[出力画面](http://127.0.0.1:8770/output) に動画が映れば成功です。確認ダイアログは出ません。次の動画は「待機に入れる」でNEXTに置き、「待機から本番へ」で切り替えます。
 
@@ -60,7 +60,7 @@ VRChatで使うときは、OBSから配信先に送って、その**視聴用URL
 
 ### 自分でDJとVJを兼ねる
 
-セットアップ済みのPCでrekordboxを開き、`start_bridge.bat` と `start_assist.bat` を起動します。「1台でVDJ・送受信テスト（外部送信なし）」を選び、「DJに接続」を押します。自分だけで試すときは招待コードもSenderも不要です。
+rekordboxを開き、VJ用ZIPに入っている `Start-Bridge.bat` と `BLITZ-VJ-ASSIST.exe` を起動します。「1台でVDJ・送受信テスト（外部送信なし）」を選び、「DJに接続」を押します。自分だけで試すときは招待コードもSenderも不要です。
 
 外部DJと交代するイベントでは、自分も1枠使ってSenderから接続し、音量連動の割り当てで「自分（このPC）」を選びます。
 
@@ -81,7 +81,7 @@ VRChatで使うときは、OBSから配信先に送って、その**視聴用URL
 | --- | --- |
 | DDJ-FLX4 / FLX2 | CH 1・2の縦と横フェーダー。FLX2は模擬信号で確認 |
 | DDJ-FLX10 | CH 1・2の縦と横、A / THRU / Bの割り当てを試験対応。CH 3・4は対象外 |
-| その他のMIDI機器 | ソース版の `setup_assist_midi.bat` で3本のフェーダーを学習可能 |
+| その他のMIDI機器 | VJ用ZIPの `Setup-MIDI.bat` で3本のフェーダーを学習可能 |
 
 FLX10は音を出す前にCH 1・2の割り当てを一度切り替えて戻し、Senderの表示を確認してください。THRUのチャンネルには横フェーダーが効きません。VJ側の `A*` と `B*` は未受信時の仮の割り当てです。実機は未検証です。表示が合わなければ「縦フェーダー」を選んでください。[MIDIの詳細](docs/VJ_ASSIST.md#フェーダーの確認windows)
 
@@ -99,7 +99,7 @@ SYNCROOMの受信音には複数のメンバーが含まれます。**本番DJ�
 
 | 症状 | 最初に見るところ |
 | --- | --- |
-| 操作画面が開かない | `setup.bat` が完了したか、`start_assist.bat` の黒い画面が開いているか確認 |
+| 操作画面が開かない | ZIPを展開してEXEを開き、黒い画面のメッセージを確認。先に起動したソース版があれば同時起動はできません |
 | 曲名が前のまま・デッキ未確定 | rekordboxを左右2デッキ表示にし、Senderの自動照合と左右の設定を確認。急ぐときは「曲を指定」か「デッキを指定」 |
 | 曲名は出るが映像が変わらない | 本番DJ、PLAY 自動MIX、HOLDの解除、デッキへの割り当て、フェーダー値の順に確認 |
 | OBSだけ読み込みが続く | PREVIEWとOBSは別々に動画を再生します。まずローカル動画で出力を確認し、必要ならOBSの該当ブラウザソースだけを再読み込み。動画が先頭に戻ることがあります |
@@ -109,7 +109,16 @@ rekordbox 7.2.18 / 7.3.0向けです。PLAYは位置の動きから推定しま�
 
 ## 更新・開発・ライセンス
 
-更新前に `data` フォルダ、`config.yaml`、`.env`、自分で用意した動画を退避してください。VJ DBは `data/assist-v1.sqlite3` です。更新後に `setup.bat` を再実行し、OBSのブラウザソースを再読み込みします。
+### Windows版の保存先と更新
+
+エクスプローラーのアドレス欄に `%LOCALAPPDATA%\BLITZ VJ ASSIST` を貼り付けると設定とデータを開けます。曲と映像の登録は `data/assist-v1.sqlite3` にあります。動画ファイルは指定したフォルダに残ります。
+
+- **更新する**　VJ ASSISTとBridgeを終了してから保存先をバックアップし、新しいZIPを別のフォルダに展開します。新しいEXEを起動し、OBSのブラウザソースを再読み込みしてください。
+- **ソース版から移行する**　初回起動の前にソース版を終了し、上記の保存先を新しく作って、元の `data` フォルダを中にコピーします。すでにEXE版を使っている場合は上書きに注意してください。ソース版の設定やDBは自動で移行されません。
+
+### ソースから実行する
+
+[ソースZIP](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/archive/refs/heads/main.zip) を展開して [Python 3.11の64ビット版](https://www.python.org/downloads/windows/) で `setup.bat` → `start_assist.bat` の順に実行します。1台接続には `start_bridge.bat`、MIDI学習には `setup_assist_midi.bat` を使います。
 
 開発用のPowerShellではセットアップ後に次のコマンドを使えます。ブラウザ側のテストにはNode.jsが必要です。
 
@@ -122,10 +131,11 @@ Senderをソースから動かす場合は `start_sender.bat` を使います。
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
+.\scripts\package_assist_vj.ps1
 .\scripts\package_assist_dj.ps1
 ```
 
-出力先は `dist/BLITZ_PULSE_DJ.zip` です。コマンド版の `start_assist_dj.bat` は別途Bridgeを使います。
+出力先は `dist/BLITZ-VJ-ASSIST_Windows.zip` と `dist/BLITZ_PULSE_DJ.zip` です。コマンド版の `start_assist_dj.bat` は別途Bridgeを使います。
 
 通常のローカル照合にAPIキーは不要です。YouTube Data API検索を使う場合だけ、自分のキーを `.env` の `YOUTUBE_API_KEY` に設定してください。外部動画は埋め込みの可否や通信状態によって再生できない場合があります。音楽・映像は利用許諾の範囲内で使い、外部サービスの利用条件を確認してください。
 
