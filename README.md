@@ -1,29 +1,27 @@
 # BLITZ VJ ASSIST
 
+**日本語**　·　[English](README.en.md)　·　[한국어](README.ko.md)
+
 **離れた場所にいるDJが次の曲をロードしたら、VJの手元で映像を準備できます。** DJはrekordboxでいつも通りに選曲し、VJは届いた曲名から動画を選びます。画面共有や、次の曲名をチャットで伝える作業は不要です。
 
 [BLITZ PULSE](https://github.com/ArkonBlitz/BLITZ_PULSE) から遠隔VJ向けの機能を独立させた、WindowsとMacでDJ・VJがつながる試験版です。**VJ ASSIST単体で動きます。** 1人でDJとVJを兼ねる場合にも使えます。
 
-## 日本語 / English / 한국어
+**最大6人のDJ・2デッキ対応。** WindowsとMacで使えます。VJとDJは画面上部でそれぞれ表示言語を選べます。初期設定は日本語で、Senderは初回ガイドから切り替えられます。設定は次回も残り、曲名やアーティスト名は原文のままです。
 
-VJの操作画面とDJ Senderの上部で、表示言語を個別に選べます。初期設定は日本語です。Senderは初回ガイドから切り替えられます。設定は次回も残り、曲名やアーティスト名は原文のままです。
+## ダウンロード
 
-**English** — Choose English at the top of the VJ console or DJ Sender, including the setup guide. Each app remembers your choice. DJs send track details with Sender and audio through SYNCROOM. VJs use VJ ASSIST with OBS.
-
-**한국어** — VJ 조작 화면 또는 DJ Sender 상단에서 한국어를 선택하세요. 첫 실행 안내에서도 변경할 수 있으며 앱마다 선택한 언어가 저장됩니다. DJ는 Sender로 곡 정보를, SYNCROOM으로 오디오를 보냅니다. VJ는 VJ ASSIST와 OBS를 사용합니다.
-
-## ダウンロード / Downloads / 다운로드
-
-| 使う人 | Windows 64ビット | Mac・Apple Silicon | Mac・Intel |
+| 担当 | Windows x64 | Mac · Apple Silicon | Mac · Intel |
 | --- | --- | --- | --- |
-| VJ | [VJ ASSIST](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-Windows.zip) | [VJ本体・試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-macOS-AppleSilicon.zip) | [VJ本体・試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-macOS-Intel.zip) |
-| DJ | [DJ Sender](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-DJ-Sender-Windows.zip) | [DJ Sender 試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-DJ-Sender-macOS-AppleSilicon.zip) | [DJ Sender 試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-DJ-Sender-macOS-Intel.zip) |
+| VJ | [VJ ASSIST](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-Windows.zip) | [VJ ASSIST (試験版)](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-macOS-AppleSilicon.zip) | [VJ ASSIST (試験版)](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-macOS-Intel.zip) |
+| DJ | [DJ Sender](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-DJ-Sender-Windows.zip) | [DJ Sender (試験版)](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-DJ-Sender-macOS-AppleSilicon.zip) | [DJ Sender (試験版)](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-DJ-Sender-macOS-Intel.zip) |
 
-[MacのVJ向け手順](docs/VJ_Mac.txt)　・　[MacのDJ向け手順](#macでdjとして参加する)　・　[Windowsの詳しい操作ガイド](docs/VJ_ASSIST.md)
+**Mac版はmacOS 14以降向けの試験版です。** Apple未公証で、実際の機材との接続は未検証です。どのZIPもPythonのインストールは不要です。
+
+[Windowsで映像を出す](#windowsでまず1本ブラウザに映してみる)　・　[Macで映像を出す](#macでvjを担当する)　・　[DJを招待する](#vj側で招待を作る)　・　[1台で使う](#自分でdjとvjを兼ねる)
 
 | 担当 | 何を使う？ | 何をする？ |
 | --- | --- | --- |
-| DJ | rekordbox ＋ DJ Sender | VJから届いた招待コードで接続。曲名・再生情報・フェーダーの動きを送る |
+| DJ | rekordbox ＋ DJ Sender | [Windows](#windowsでdjとして参加する)・[Mac](#macでdjとして参加する)で招待コードを使い、曲名やフェーダーの動きを送る |
 | DJとVJ | SYNCROOM | 同じルームに入り、ステレオ音声を届ける |
 | VJ | VJ ASSIST ＋ OBS | 曲に合う映像を選び、音と映像をまとめて配信する |
 
@@ -31,7 +29,7 @@ VJの操作画面とDJ Senderの上部で、表示言語を個別に選べます
 
 ## MacでVJを担当する
 
-**macOS 14以降、実機未検証・Apple未公証の試験版です。** VJ本体のZIPから `BLITZ-VJ-ASSIST.app` を「アプリケーション」に移して開きます。起動ウィンドウは開いたまま「操作画面を開く」を押してください。OBSのブラウザソースは `http://127.0.0.1:8770/output` です。
+**macOS 14以降、実機未検証・Apple未公証の試験版です。** VJ本体のZIPから `BLITZ-VJ-ASSIST.app` を「アプリケーション」に移して開きます。起動ウィンドウは開いたまま「操作画面を開く」を押してください。[Mac版VJの手順](docs/VJ_Mac.txt)も参照できます。OBSのブラウザソースは `http://127.0.0.1:8770/output` です。
 
 - 音声はCore Audioを使用します。SYNCROOMの音が届く入力を用意し、AUDIO INとOBSの音声ソースをそれぞれ設定します。音声入力にはマイクの使用許可が必要です。
 - 1台でVDJをする場合は「1台でVDJ・送受信テスト」を選びます。内蔵のBridgeと画面照合を使えます。MacのrekordboxからはPLAY・MASTERを取得できないため、映像はフェーダー連動または手動で切り替えてください。
