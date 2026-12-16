@@ -125,3 +125,43 @@ test("preview loops independently of TAKE, search, replacement, errors and OBS o
   assert.equal(elements.previewBG.style.opacity,"1");
   assert.ok(elements.take.disabled);
 });
+
+test("switching console language leaves the program title and pending settings intact",async()=>{
+  const langScript=readFileSync(new URL("../server/web/static/assist_lang.js",import.meta.url),"utf8");
+  const elements=Object.fromEntries([...html.matchAll(/id="(\w+)"/g)].map(m=>[m[1],node()]));
+  const label={data:" ライブ "}, nodes=[label], writes=[];
+  const state={language:"ja",generation:0,revision:0,progress:{},prepared:[],dj_loads:[],assigned:{},outputs:1,
+    transition:{style:"mix",ms:3000,fader:"play"},program:{number:0,video:"接続中"},dj_roster:[]};
+  const context=vm.createContext({
+    document:{documentElement:{},getElementById:id=>elements[id],createElement:node,addEventListener(){},
+      createTreeWalker:()=>({nextNode:()=>nodes.shift()}),querySelectorAll:()=>[]},
+    NodeFilter:{SHOW_TEXT:4},window:{addEventListener(){},blitzLocale:{code:"ja",messages:{
+      "ライブ":["Live","라이브"],"接続中":["Connecting","연결 중"],"受信開始":["Start","시작"]}}},
+    WebSocket:class{},location:{host:"localhost"},setTimeout(){return 1;},clearTimeout(){},URLSearchParams,
+    visuals:{sync(){},attach(){}},Option:class{},
+    async fetch(url,config){
+      const [path,params]=url.split("?");
+      if(config.method==="POST") writes.push(path);
+      if(path==="/language") state.language=new URLSearchParams(params).get("code");
+      const data={"/status":state,"/language":{language:state.language},"/devices":[],
+        "/candidates":{items:[],generation:0,revision:0}};
+      return {ok:true,json:async()=>data[path]||{}};
+    }
+  });
+  vm.runInContext(langScript,context);
+  vm.runInContext(script,context);
+  await tick();
+  elements.djKey.value="ライブ";
+  for(const [code,caption,action] of [["en","Live","Start"],["ko","라이브","시작"],["ja","ライブ","受信開始"]]){
+    elements.language.value=code;
+    await elements.language.onchange();
+    await tick();
+    assert.equal(elements.error.textContent,"");
+    assert.equal(context.document.documentElement.lang,code);
+    assert.equal(label.data," "+caption+" ");
+    assert.equal(elements.listen.textContent,action);
+    assert.equal(elements.air.textContent,"接続中");
+    assert.equal(elements.djKey.value,"ライブ");
+  }
+  assert.deepEqual(writes,["/language","/language","/language"]);
+});

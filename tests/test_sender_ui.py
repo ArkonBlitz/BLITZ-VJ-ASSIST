@@ -30,6 +30,29 @@ class SenderGuideTests(unittest.IsolatedAsyncioTestCase):
     def create(self):
         return sender.Window(self.root, marker=self.marker, version_reader=lambda: self.version)
 
+    async def test_language_keeps_invite_page_and_track_and_persists(self):
+        ui = self.ui
+        ui.show(1)
+        ui.invitation.set(self.code)
+        deck = ui.decks[0]
+        deck.update({"track": {"title": "接続中", "artist": "ライブ"}}, False, False)
+        for index, text in [(1, "Connect & send"), (0, "接続して送信"), (2, "연결 및 전송")]:
+            ui.languages.current(index)
+            ui.languages.event_generate("<<ComboboxSelected>>")
+            self.root.update()
+            self.assertEqual(ui.page, 1)
+            self.assertEqual(ui.action["text"], text)
+            self.assertEqual(ui.invitation.get(), self.code)
+            self.assertEqual(deck.title["text"], "接続中")
+            self.assertEqual(deck.artist["text"], "ライブ")
+            self.assertIsNone(ui.task)
+        for widget in self.root.winfo_children():
+            widget.destroy()
+        reopened = self.create()
+        self.assertEqual(reopened.language.code, "ko")
+        self.assertEqual(reopened.invitation.get(), "")
+        self.assertEqual(reopened.action["text"], "연결 및 전송")
+
     async def test_skip_each_step_reopen_and_preserve_only_completion(self):
         ui = self.ui
         self.assertEqual(ui.page,0)
