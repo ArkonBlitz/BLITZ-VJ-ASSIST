@@ -17,6 +17,9 @@ BLITZ VJ ASSIST  /  Windows 64bit
   DJにはDJ用ZIPと本人用の招待コードを渡してください。
 ・音声は別途SYNCROOMなどで送受信します。OBSの音声入力キャプチャと
   VJ ASSISTのAUDIO INで Yamaha SYNCROOM Driver を選びます。
+・Windowsでモノラルに聞こえたテスト環境では、FlexASIOを導入して左右の入力を
+  別チャンネルに設定した後、ステレオで聞こえるようになりました。
+  詳しくはVJ_ASSIST.mdの「SYNCROOMがモノラルに聞こえる場合」を参照してください。
 ・1台でDJとVJを兼ねる場合はrekordboxを開き、同梱の Start-Bridge.bat を
   起動してからVJ側で「1台でVDJ・送受信テスト」を選びます。
 ・独自のMIDI割り当ては、DJ接続を解除して Setup-MIDI.bat から設定できます。

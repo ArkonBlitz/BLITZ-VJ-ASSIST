@@ -2,16 +2,16 @@
 
 **離れた場所にいるDJが次の曲をロードしたら、VJの手元で映像を準備できます。** DJはrekordboxでいつも通りに選曲し、VJは届いた曲名から動画を選びます。画面共有や、次の曲名をチャットで伝える作業は不要です。
 
-[BLITZ PULSE](https://github.com/ArkonBlitz/BLITZ_PULSE) から遠隔VJ向けの機能を独立させた、WindowsでVJを担当し、WindowsまたはMacのDJとつながる試験版です。**VJ ASSIST単体で動きます。** 1人でDJとVJを兼ねる場合にも使えます。
+[BLITZ PULSE](https://github.com/ArkonBlitz/BLITZ_PULSE) から遠隔VJ向けの機能を独立させた、WindowsとMacでDJ・VJがつながる試験版です。**VJ ASSIST単体で動きます。** 1人でDJとVJを兼ねる場合にも使えます。
 
 ## ダウンロード
 
 | 使う人 | Windows 64ビット | Mac・Apple Silicon | Mac・Intel |
 | --- | --- | --- | --- |
-| VJ | [VJ ASSIST](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-Windows.zip) | 未対応 | 未対応 |
-| DJ | [DJ Sender](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-DJ-Sender-Windows.zip) | [DJ Sender 試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-DJ-Sender-macOS-AppleSilicon.zip) | [DJ Sender 試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-DJ-Sender-macOS-Intel.zip) |
+| VJ | [VJ ASSIST](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-Windows.zip) | [VJ本体・試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/download/v0.4.1-mac.1/BLITZ-VJ-ASSIST-macOS-AppleSilicon.zip) | [VJ本体・試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/download/v0.4.1-mac.1/BLITZ-VJ-ASSIST-macOS-Intel.zip) |
+| DJ | [DJ Sender](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-DJ-Sender-Windows.zip) | [DJ Sender 試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/download/v0.4.0-mac.1/BLITZ-VJ-ASSIST-DJ-Sender-macOS-AppleSilicon.zip) | [DJ Sender 試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/download/v0.4.0-mac.1/BLITZ-VJ-ASSIST-DJ-Sender-macOS-Intel.zip) |
 
-[MacのDJ向け手順](#macでdjとして参加する)　・　[Windowsの詳しい操作ガイド](docs/VJ_ASSIST.md)
+[MacのVJ向け手順](docs/VJ_Mac.txt)　・　[MacのDJ向け手順](#macでdjとして参加する)　・　[Windowsの詳しい操作ガイド](docs/VJ_ASSIST.md)
 
 | 担当 | 何を使う？ | 何をする？ |
 | --- | --- | --- |
@@ -21,7 +21,15 @@
 
 **Senderが送るのは曲情報と操作情報です。** DJの音はSYNCROOMから受け取ります。Senderなしでも、VJは音を聴きながら手動で映像を切り替えられます。
 
-## まず1本、ブラウザに映してみる
+## MacでVJを担当する
+
+**macOS 14以降、実機未検証・Apple未公証の試験版です。** VJ本体のZIPから `BLITZ-VJ-ASSIST.app` を「アプリケーション」に移して開きます。起動ウィンドウは開いたまま「操作画面を開く」を押してください。OBSのブラウザソースは `http://127.0.0.1:8770/output` です。
+
+- 音声はCore Audioを使用します。SYNCROOMの音が届く入力を用意し、AUDIO INとOBSの音声ソースをそれぞれ設定します。音声入力にはマイクの使用許可が必要です。
+- 1台でVDJをする場合は「1台でVDJ・送受信テスト」を選びます。内蔵のBridgeと画面照合を使えます。MacのrekordboxからはPLAY・MASTERを取得できないため、映像はフェーダー連動または手動で切り替えてください。
+- 外部DJを招待する場合はVJ側のMacにもcloudflaredが必要です。SYNCROOMの音量連動はCoreMIDIの仮想ポートを使います。
+
+## Windowsでまず1本、ブラウザに映してみる
 
 **VJ用、DJ用ともにPythonのインストールは不要です。** DJの参加やOBSの設定はあとで大丈夫です。手元の動画を1本用意してください。
 
@@ -33,7 +41,7 @@
 
 最初に動く背景が出るのは正常です。これは動画を選ぶ前や無音時に使う生成映像です。終了するときは「受信停止」を押し、黒いウィンドウで **Ctrl+C** を押します。
 
-## OBSに音と映像を入れる
+## WindowsでOBSに音と映像を入れる
 
 VJ ASSISTと同じPCでOBSを開き、「ソース」の **＋** から次の2つを追加します。
 
@@ -44,13 +52,17 @@ VJ ASSISTと同じPCでOBSを開き、「ソース」の **＋** から次の2�
 
 操作画面の「OBS URL をコピー」も利用できます。VJ ASSISTでは「AUDIO IN」で同じ入力を選び、「受信開始」を押すとメーターが動きます。テスト録画で左右の音と映像を確認し、デスクトップ音声との二重取りに注意してください。
 
+**WindowsでSYNCROOMがモノラルに聞こえるとき**
+
+開発時のWindows環境では、FlexASIOを導入し、SYNCROOMのASIO入力に左右別々のチャンネルを割り当てた後にステレオで聞こえることを確認しました。機器やルーティングによって結果は異なります。左だけ、次に右だけ音を出して、受信側とOBSのテスト録画で左右を確認してください。
+
 VRChatで使うときは、OBSから配信先に送って、その**視聴用URL**をワールドのプレーヤーに入れます。`127.0.0.1` のURLはVJのPC内でだけ開けます。
 
 ## 離れたDJとつなぐ
 
 ### VJ側で招待を作る
 
-1. VJのPCに [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) をインストールし、PowerShellで `cloudflared --version` が表示されることを確認します。インストール後にVJ ASSISTを起動します。
+1. VJのPCに [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) をインストールし、WindowsのPowerShellまたはMacのターミナルで `cloudflared --version` が表示されることを確認します。インストール後にVJ ASSISTを起動します。
 2. 「音源・映像設定」→「DJの曲頭に合わせる」→「外部DJを招待（VPN不要）」を選び、「招待を作成」を押します。
 3. DJ LINEUPで担当枠の「招待コードをコピー」を押し、**そのDJ本人だけ**に伝えます。最大6人まで別々のコードで事前接続できます。
 4. 曲名が届いたら該当枠の「本番DJにする」を押します。交代時も次のDJを選びます。待機中のDJの曲を選んで、先に映像を準備できます。
@@ -76,7 +88,7 @@ VRChatで使うときは、OBSから配信先に送って、その**視聴用URL
 
 画面収録を許可しない場合は「画面照合」をOFFにできます。ローカル曲は接続後に開いたファイルの候補から「デッキを指定」で左右を選べます。曲一覧が空なら、送信を終了し、rekordboxのコレクションXMLを「設定」で選択して再接続してください。
 
-Mac版はPLAY・MASTERを取得しません。**VJ側では「本番に出す」か、両デッキに映像を割り当てて「縦フェーダー」「縦 ＋ 横」を使ってください。** PLAY 自動MIXはMac版Senderでは使えません。
+Mac版DJ SenderはPLAY・MASTERを取得しません。**VJ側では「本番に出す」か、両デッキに映像を割り当てて「縦フェーダー」「縦 ＋ 横」を使ってください。** PLAY 自動MIXはMac版Senderでは使えません。
 
 DDJ-FLX2 / FLX4 / FLX10（CH 1・2）のMIDI入力に試験対応しています。待機中も試聴を含む曲名・アーティストとフェーダー情報がVJに届きます。音源、XML、パス、画面は共有しません。[詳しい手順と制限](docs/DJ_Mac.txt)
 
@@ -84,7 +96,7 @@ DDJ-FLX2 / FLX4 / FLX10（CH 1・2）のMIDI入力に試験対応しています
 
 ### 自分でDJとVJを兼ねる
 
-rekordboxを開き、VJ用ZIPに入っている `Start-Bridge.bat` と `BLITZ-VJ-ASSIST.exe` を起動します。「1台でVDJ・送受信テスト（外部送信なし）」を選び、「DJに接続」を押します。自分だけで試すときは招待コードもSenderも不要です。
+Windowsではrekordboxを開き、VJ用ZIPに入っている `Start-Bridge.bat` と `BLITZ-VJ-ASSIST.exe` を起動します。「1台でVDJ・送受信テスト（外部送信なし）」を選び、「DJに接続」を押します。自分だけで試すときは招待コードもSenderも不要です。
 
 外部DJと交代するイベントでは、自分も1枠使ってSenderから接続し、音量連動の割り当てで「自分（このPC）」を選びます。
 
@@ -93,7 +105,7 @@ rekordboxを開き、VJ用ZIPに入っている `Start-Bridge.bat` と `BLITZ-VJ
 1. **曲を選ぶ**　DJ LOADの曲名を押します。DJ番号とデッキを確認してください。
 2. **映像を探す**　ローカル動画、YouTube、ニコニコから候補を選んでPREVIEWで確認します。動画URLが分かるときは「URLを確認」を使えます。
 3. **次回も使う**　「VJ DBに保存」を押します。「今回だけ割り当て」は、そのデッキの曲が変わると解除されます。
-4. **自動にする**　MIXERの「連動 OFF」を「PLAY 自動MIX」に切り替えます。再生中に保存すると、すぐに本番へ出る場合があります。仕込み中は連動OFFにしてください。
+4. **WindowsのDJから届く再生情報で自動にする**　MIXERの「連動 OFF」を「PLAY 自動MIX」に切り替えます。再生中に保存すると、すぐに本番へ出る場合があります。仕込み中は連動OFFにしてください。
 
 手で割り当てた動画が最優先です。保存済みの候補は曲名・アーティストの空白を除いて照合し、完全一致を優先します。それぞれの先頭5文字で照合した場合も、候補が1本に絞れれば使います。複数残る場合は自分で選びます。BLITZ PULSEの保存先が見つかるPCでは「BLITZ PULSEの登録映像を参照」で元の登録を読み取り専用で使えます。
 
@@ -105,7 +117,7 @@ rekordboxを開き、VJ用ZIPに入っている `Start-Bridge.bat` と `BLITZ-VJ
 | --- | --- |
 | DDJ-FLX4 / FLX2 | CH 1・2の縦と横フェーダー。FLX2は模擬信号で確認 |
 | DDJ-FLX10 | CH 1・2の縦と横、A / THRU / Bの割り当てを試験対応。CH 3・4は対象外 |
-| その他のMIDI機器 | VJ用ZIPの `Setup-MIDI.bat` で3本のフェーダーを学習可能 |
+| その他のMIDI機器 | Windows版のVJ用ZIPの `Setup-MIDI.bat` で3本のフェーダーを学習可能 |
 
 FLX10は音を出す前にCH 1・2の割り当てを一度切り替えて戻し、Senderの表示を確認してください。THRUのチャンネルには横フェーダーが効きません。VJ側の `A*` と `B*` は未受信時の仮の割り当てです。実機は未検証です。表示が合わなければ「縦フェーダー」を選んでください。[MIDIの詳細](docs/VJ_ASSIST.md#フェーダーの確認windows)
 
@@ -123,15 +135,24 @@ SYNCROOMの受信音には複数のメンバーが含まれます。**本番DJ�
 
 | 症状 | 最初に見るところ |
 | --- | --- |
-| 操作画面が開かない | ZIPを展開してEXEを開き、黒い画面のメッセージを確認。先に起動したソース版があれば同時起動はできません |
+| 操作画面が開かない | WindowsはEXEの黒い画面、Macは起動ウィンドウのメッセージを確認。先に起動したソース版があれば同時起動はできません |
 | 曲名が前のまま・デッキ未確定 | rekordboxを左右2デッキ表示にし、Senderの自動照合と左右の設定を確認。急ぐときは「曲を指定」か「デッキを指定」 |
 | 曲名は出るが映像が変わらない | 本番DJ、PLAY 自動MIX、HOLDの解除、デッキへの割り当て、フェーダー値の順に確認 |
 | OBSだけ読み込みが続く | PREVIEWとOBSは別々に動画を再生します。まずローカル動画で出力を確認し、必要ならOBSの該当ブラウザソースだけを再読み込み。動画が先頭に戻ることがあります |
 | 新しい招待でつながらない | 同じ枠の二重接続、古いコード、VJ側のcloudflaredを確認。全員未接続で15分経ったときも再発行 |
 
-rekordbox 7.2.18 / 7.3.0向けです。PLAYは位置の動きから推定します。MASTERや再生位置の取得には管理者権限が必要な場合があります。6系はローカル曲のLOADのみ試験対応で、配信曲やPLAY 自動MIXは対象外です。
+Windowsの再生情報取得はrekordbox 7.2.18 / 7.3.0向けです。PLAYは位置の動きから推定します。MASTERや再生位置の取得には管理者権限が必要な場合があります。6系はローカル曲のLOADのみ試験対応で、配信曲やPLAY 自動MIXは対象外です。
 
 ## 更新・開発・ライセンス
+
+### Mac版VJ本体をビルドする
+
+GitHub Actionsの「Mac VJ ASSIST」で実行できます。Mac上でビルドする場合はXcodeのSwiftコンパイラ、macOS 14以降のSDK、Tkを含むPython 3.11の新しい仮想環境を使います。
+
+```sh
+python -m pip install --only-binary=:all: -r requirements-mac-vj.txt
+python scripts/package_mac_dj.py --vj
+```
 
 ### Mac版DJ Senderをビルドする
 
