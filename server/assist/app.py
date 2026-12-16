@@ -556,8 +556,12 @@ def directory(value):
     return path.resolve()
 
 
-def build(config):
+def build(config, *, desktop=None):
     desk = Console(config)
+    if desktop:
+        desk.audio.capture_fn = desktop.capture
+        desk.syncroom = Syncroom(factory=desktop.midi.prepare)
+        desk.cues.local_sender = desktop.local_sender
 
     @asynccontextmanager
     async def lifespan(app):
@@ -569,6 +573,8 @@ def build(config):
             await asyncio.gather(clock_task,return_exceptions=True)
             session = desk.cues.task
             desk.cues.stop()
+            if desktop:
+                desktop.midi.close()
             desk.audio.stop()
             desk.cancel.set()
             if session:
@@ -617,7 +623,7 @@ def build(config):
     @app.get("/devices")
     async def devices():
         try:
-            return await asyncio.to_thread(inputs)
+            return await asyncio.to_thread(desktop.inputs if desktop else inputs)
         except Exception:
             raise HTTPException(503, "録音デバイスを取得できません。")
 
@@ -691,9 +697,13 @@ def build(config):
     @app.post("/dj/syncroom/prepare")
     async def prepare_midi():
         try:
-            await asyncio.to_thread(prepare_syncroom)
+            if desktop:
+                desktop.midi.prepare()
+            else:
+                await asyncio.to_thread(prepare_syncroom)
         except (OSError, ValueError, AttributeError) as exc:
-            raise HTTPException(409, "専用ポートを準備できません。Windows MIDI サービスを確認してください。") from exc
+            detail = "CoreMIDIの仮想ポートを作成できません。" if desktop else "専用ポートを準備できません。Windows MIDI サービスを確認してください。"
+            raise HTTPException(409, detail) from exc
         return {}
 
     @app.post("/dj/syncroom")
@@ -725,7 +735,13 @@ def build(config):
         if (not cues.task or cues.mode not in ("local", "test") or desk.held
                 or cues.waiting != (item.artist, item.title)):
             raise HTTPException(409, "未確定の曲、接続先、HOLDを確認してください。")
-        await asyncio.to_thread(place_local, item)
+        if desktop and cues.mode == "test":
+            try:
+                await desktop.place(item)
+            except ValueError as exc:
+                raise HTTPException(409, str(exc)) from None
+        else:
+            await asyncio.to_thread(place_local, item)
         return {}
 
     @app.post("/browse")
@@ -733,7 +749,7 @@ def build(config):
         from server.web.routes_admin import _browse_for_directory
         initial = desk.settings.get("music") if music else str(desk.folder)
         try:
-            return await asyncio.to_thread(_browse_for_directory, initial or str(Path.home()),
+            return await asyncio.to_thread(desktop.browse if desktop else _browse_for_directory, initial or str(Path.home()),
                                            "音源フォルダを選択" if music else "映像フォルダを選択")
         except Exception:
             raise HTTPException(503, "フォルダのパスを入力してください。")

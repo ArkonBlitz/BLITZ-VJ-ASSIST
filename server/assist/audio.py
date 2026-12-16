@@ -61,6 +61,7 @@ class Listener:
 
     def __init__(self, library):
         self.library = library
+        self.capture_fn = capture
         self.stop_event = threading.Event()
         self.stop_event.set()
         self.error = ""
@@ -111,7 +112,7 @@ class Listener:
 
         def worker():
             try:
-                capture(device, event, lambda data: loop.call_soon_threadsafe(receive, data))
+                self.capture_fn(device, event, lambda data: loop.call_soon_threadsafe(receive, data))
             except Exception:
                 if not event.is_set() and not loop.is_closed():
                     loop.call_soon_threadsafe(receive, None)

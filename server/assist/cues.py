@@ -21,6 +21,7 @@ def identity(track):
 class Cues:
     def __init__(self, desk):
         self.desk = desk
+        self.local_sender = None
         self.task = None
         self.room = None
         self.guests = {}
@@ -169,7 +170,7 @@ class Cues:
                 from server.assist.room import PATH, OPTIONS, authenticate
                 async with room.listen() as port:
                     async with websockets.connect(f"ws://127.0.0.1:{port}{PATH}", **OPTIONS) as ws:
-                        await forward(ws, await authenticate(ws, room.secret))
+                        await (self.local_sender or forward)(ws, await authenticate(ws, room.secret))
                 message = "PC内の送受信テスト終了"
             else:
                 await room.run(self.wait_for_dj)

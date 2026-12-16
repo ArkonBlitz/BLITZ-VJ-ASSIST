@@ -12,6 +12,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import sys
 import time
 from contextlib import asynccontextmanager
 
@@ -225,6 +226,11 @@ def executable():
     path = Path(os.environ.get("LOCALAPPDATA", "")) / "BLITZ PULSE/bin/cloudflared.exe"
     if os.name == "nt" and path.is_absolute() and path.is_file():
         return str(path)
+    if sys.platform == "darwin":
+        for prefix in ("/opt/homebrew/bin", "/usr/local/bin"):
+            found = shutil.which("cloudflared", path=prefix)
+            if found:
+                return found
     return shutil.which("cloudflared")
 
 

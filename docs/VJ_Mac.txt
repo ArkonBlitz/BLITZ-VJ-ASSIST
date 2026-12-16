@@ -1,0 +1,34 @@
+BLITZ-VJ-ASSIST  /  Mac版 VJ本体（実機未検証・試験版）
+
+macOS 14以降。Apple SiliconとIntel用のZIPがあります。Pythonは不要です。
+AppleのDeveloper ID署名・公証はありません。Macの設定により起動できない場合があります。
+
+1. ZIPを展開してBLITZ-VJ-ASSIST.appを「アプリケーション」に移し、開きます。
+   操作画面が開かなければ起動ウィンドウの「操作画面を開く」を押してください。
+   操作画面は http://127.0.0.1:8770/ です。ウィンドウを閉じると配信出力も止まります。
+2. 「音源・映像設定」から映像フォルダを選び、動画を選択して「本番に出す」を押します。
+   OBSのブラウザソースには http://127.0.0.1:8770/output を指定します。
+   推奨サイズは1920×1080。先にテスト録画で映像と左右の音を確認してください。
+3. 音声は別経路です。SYNCROOMの音を受け取れる入力を用意してください。
+   VJ側はAUDIO INでその入力を選び「受信開始」を押します。必要ならマイクの使用を許可します。
+   OBSにも音声ソースを設定します。VJで解析用に左右を合成してもOBSの音は変わりません。
+   Mac版はCore Audioを使います。Windows用FlexASIOは不要です。
+4. 外部DJとつなぐ場合は、VJのMacにcloudflaredを別途用意します。
+   Homebrewの標準配置またはPATH上のcloudflaredを検出します。
+   「外部DJを招待」から招待を作り、本人だけにそれぞれのコードを渡してください。
+   DJは別アプリのDJ Senderに入力します。VJが本番DJを選びます。
+   SYNCROOM音量連動を使う場合は「ポートを準備」の後に、SYNCROOM側で
+   MIDI INに「VJ ASSIST Receive」を選び、各メンバーを割り当ててください。
+   名前や順番を確認し、小音量で切り替えを試してください。連動停止後も音量は残ります。
+5. 1台でDJとVJを兼ねる場合は「1台でVDJ・送受信テスト」を選びます。
+   このモードはDJ Senderや招待コード不要です。接続前に起動ウィンドウで画面照合と
+   左右の反転を選べます。左がDECK 1、右がDECK 2です。画面照合には画面収録の
+   許可が必要です。rekordboxを左右2デッキで表示し、最小化しないでください。
+   Apple Music・Spotifyの表示も対象です。画像は保存・送信しません。
+   Mac側のrekordboxからはPLAY・MASTERを取得できません。縦・横フェーダー連動か
+   手動切り替えを使ってください。WindowsのDJ Senderからの再生情報は受信できます。
+6. 終了時は「終了」を押します。設定やDBは ~/Library/Application Support/BLITZ-VJ-ASSIST
+   に保存されます。アプリの入れ替え時にこのフォルダを消さないでください。
+
+実際のMac上でのrekordbox、音声機器、MIDI機器、SYNCROOM、OBSとの連携は未検証です。
+https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST

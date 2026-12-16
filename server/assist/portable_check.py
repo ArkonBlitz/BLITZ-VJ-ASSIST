@@ -1,4 +1,4 @@
-"""Offline checks for the actual frozen Windows build. No microphone or DJ connection."""
+"""Offline checks for the actual frozen VJ build. No microphone or DJ connection."""
 import asyncio
 from contextlib import contextmanager
 import json
@@ -16,7 +16,7 @@ def serve(app):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         base = "127.0.0.1:" + str(sock.getsockname()[1])
-        server = uvicorn.Server(uvicorn.Config(app, log_level="error"))
+        server = uvicorn.Server(uvicorn.Config(app, log_level="error", log_config=None))
         worker = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
         worker.start()
         try:
@@ -44,13 +44,19 @@ async def output(base):
         assert "program" in frame and "mix" in frame
 
 
-def check(root):
+def check(root, *, desktop=None):
     import numpy as np
-    import soundcard
     import sqlcipher3.dbapi2
     from tkinter import filedialog
     from shazamio import Shazam
-    from winrt.windows.media.ocr import OcrEngine
+    if desktop is None:
+        import soundcard
+        from winrt.windows.media.ocr import OcrEngine
+    else:
+        import sounddevice
+        import rtmidi
+        assert sounddevice.get_portaudio_version()
+        assert rtmidi.API_MACOSX_CORE in rtmidi.get_compiled_api()
     from bridge.app import build_bridge_app
     from server.assist import app
     from server.assist.library import decode
@@ -77,7 +83,9 @@ def check(root):
         assert read(bridge, "/") and read(bridge, "/diagnostic.js")
         assert json.loads(read(bridge, "/api/status"))
         app.LOCAL = "ws://" + bridge + "/events"
-        with serve(app.build(cfg)) as base:
+        with serve(app.build(cfg, desktop=desktop)) as base:
+            if desktop:
+                assert isinstance(json.loads(read(base, "/devices")), list)
             pages = read(base, "/") + read(base, "/output")
             assets = set(re.findall(r'(?:src|href)="(/static/[^"]+)"', pages))
             assert len(assets) >= 9
