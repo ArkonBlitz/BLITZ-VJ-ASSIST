@@ -1,0 +1,50 @@
+name: Mac VJ ASSIST
+on:
+  workflow_dispatch:
+    inputs:
+      apple_runner:
+        description: Apple Silicon build environment
+        type: choice
+        default: macos-26
+        options: [macos-26, macos-15]
+  push:
+    branches: [codex/mac-vj]
+permissions:
+  contents: read
+concurrency:
+  group: mac-vj-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    name: VJ ASSIST ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ${{ inputs.apple_runner == 'macos-15' && 'macos-15' || 'macos-26' }}
+            arch: arm64
+            cpu: AppleSilicon
+          - runner: macos-15-intel
+            arch: x86_64
+            cpu: Intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements-mac-*.txt
+      - name: Install and verify runtime
+        run: |
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          python -m pip install --only-binary=:all: -r requirements-mac-vj.txt
+          python -m pip check
+          python -c 'import sounddevice, av, rtmidi, shazamio, server.assist.app; print(sounddevice.get_portaudio_version(),rtmidi.get_compiled_api())'
+      - name: Verify VJ console and local configuration
+        run: |
+          python -m unittest discover -s tests -p 'test_vj*.py'
+          python -m unittest discover -s tests -p 'test_assist_room.py'

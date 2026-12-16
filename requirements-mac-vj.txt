@@ -1,0 +1,7 @@
+-r requirements-mac-dj.txt
+uvicorn==0.30.6
+av==16.0.1
+aiosqlite==0.20.0
+requests==2.32.3
+shazamio==0.7.0
+sounddevice==0.5.3
