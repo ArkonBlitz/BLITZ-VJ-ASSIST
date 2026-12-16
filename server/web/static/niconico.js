@@ -1,11 +1,12 @@
+const nicoText = globalThis.window?.assistText || (value=>value);
 // Only the external player handles media. Keep each deck's messages isolated.
 function createNicoPlayer(mount, id, events) {
-  if (!/^nico:(sm|so|nm)\d{1,12}$/.test(id)) throw new Error("ニコニコの動画IDが不正です。");
+  if (!/^nico:(sm|so|nm)\d{1,12}$/.test(id)) throw new Error(nicoText("ニコニコの動画IDが不正です。"));
   const origin = "https://embed.nicovideo.jp";
   const playerId = String(Math.floor(Math.random() * 1e9) + 1);
   const frame = document.createElement("iframe");
   frame.allow = "autoplay";
-  frame.title = "ニコニコ動画";
+  frame.title = nicoText("ニコニコ動画");
   frame.style.cssText = "width:100%;height:100%;border:0;pointer-events:none";
   frame.src = origin + "/watch/" + id.slice(5) + "?jsapi=1&muted=1&playerId=" + playerId;
   let dead = false, loaded = false, requested = false, playing = false, moving = false;
@@ -95,12 +96,12 @@ function previewNico(mount, id, signal) {
       if (reason) reject(new Error(reason));
       else resolve();
     }
-    const cancel = () => finish("確認を中止しました。");
+    const cancel = () => finish(nicoText("確認を中止しました。"));
     if (signal.aborted) return cancel();
     player = createNicoPlayer(mount, id, {
       ready() {},
       playing() { finish(); },
-      error() { finish("ニコニコの外部プレーヤーで再生できません。別の候補を選ぶか再試行してください。"); }
+      error() { finish(nicoText("ニコニコの外部プレーヤーで再生できません。別の候補を選ぶか再試行してください。")); }
     });
     signal.addEventListener("abort", cancel, { once: true });
     player.playVideo();

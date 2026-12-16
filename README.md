@@ -4,12 +4,20 @@
 
 [BLITZ PULSE](https://github.com/ArkonBlitz/BLITZ_PULSE) から遠隔VJ向けの機能を独立させた、WindowsとMacでDJ・VJがつながる試験版です。**VJ ASSIST単体で動きます。** 1人でDJとVJを兼ねる場合にも使えます。
 
-## ダウンロード
+## 日本語 / English / 한국어
+
+VJの操作画面とDJ Senderの上部で、表示言語を個別に選べます。初期設定は日本語です。Senderは初回ガイドから切り替えられます。設定は次回も残り、曲名やアーティスト名は原文のままです。
+
+**English** — Choose English at the top of the VJ console or DJ Sender, including the setup guide. Each app remembers your choice. DJs send track details with Sender and audio through SYNCROOM. VJs use VJ ASSIST with OBS.
+
+**한국어** — VJ 조작 화면 또는 DJ Sender 상단에서 한국어를 선택하세요. 첫 실행 안내에서도 변경할 수 있으며 앱마다 선택한 언어가 저장됩니다. DJ는 Sender로 곡 정보를, SYNCROOM으로 오디오를 보냅니다. VJ는 VJ ASSIST와 OBS를 사용합니다.
+
+## ダウンロード / Downloads / 다운로드
 
 | 使う人 | Windows 64ビット | Mac・Apple Silicon | Mac・Intel |
 | --- | --- | --- | --- |
-| VJ | [VJ ASSIST](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-Windows.zip) | [VJ本体・試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/download/v0.4.1-mac.1/BLITZ-VJ-ASSIST-macOS-AppleSilicon.zip) | [VJ本体・試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/download/v0.4.1-mac.1/BLITZ-VJ-ASSIST-macOS-Intel.zip) |
-| DJ | [DJ Sender](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-DJ-Sender-Windows.zip) | [DJ Sender 試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/download/v0.4.0-mac.1/BLITZ-VJ-ASSIST-DJ-Sender-macOS-AppleSilicon.zip) | [DJ Sender 試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/download/v0.4.0-mac.1/BLITZ-VJ-ASSIST-DJ-Sender-macOS-Intel.zip) |
+| VJ | [VJ ASSIST](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-Windows.zip) | [VJ本体・試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-macOS-AppleSilicon.zip) | [VJ本体・試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-macOS-Intel.zip) |
+| DJ | [DJ Sender](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-DJ-Sender-Windows.zip) | [DJ Sender 試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-DJ-Sender-macOS-AppleSilicon.zip) | [DJ Sender 試験版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-DJ-Sender-macOS-Intel.zip) |
 
 [MacのVJ向け手順](docs/VJ_Mac.txt)　・　[MacのDJ向け手順](#macでdjとして参加する)　・　[Windowsの詳しい操作ガイド](docs/VJ_ASSIST.md)
 

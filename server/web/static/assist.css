@@ -1,3 +1,9 @@
+#language{flex:0 0 auto;min-width:92px;cursor:pointer}
+header>.row{flex-wrap:wrap}
+html[lang=ko] body{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+html:not([lang=ja]) .row{flex-wrap:wrap}
+html:not([lang=ja]) #guests button{white-space:normal;overflow-wrap:anywhere}
+html:not([lang=ja]) .panel small{overflow-wrap:anywhere}
 :root{color-scheme:dark;--mint:#50e3cf;--line:#303744;--muted:#acb6c8;--card:#171b24}
 *{box-sizing:border-box}
 body{margin:0;background:#0c0e13;color:#eff0f5;font:13px/1.4 "Segoe UI","Yu Gothic UI",sans-serif}

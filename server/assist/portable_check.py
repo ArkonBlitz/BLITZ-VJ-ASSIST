@@ -6,7 +6,7 @@ import re
 import socket
 import threading
 import time
-from urllib.request import build_opener, ProxyHandler
+from urllib.request import build_opener, ProxyHandler, Request
 import wave
 
 
@@ -89,6 +89,16 @@ def check(root, *, desktop=None):
             pages = read(base, "/") + read(base, "/output")
             assets = set(re.findall(r'(?:src|href)="(/static/[^"]+)"', pages))
             assert len(assets) >= 9
+            assert "한국어" in pages and "blitzLocale" in read(base, "/ui-language.js")
+            for code in ("en", "ko", "ja"):
+                req = Request(f"http://{base}/language?code={code}", data=b"{}",
+                              headers={"Origin": "http://" + base, "X-Assist": "1",
+                                       "Content-Type": "application/json"})
+                with opener.open(req, timeout=5) as response:
+                    assert json.load(response)["language"] == code
+                assert json.loads(read(base, "/status"))["language"] == code
+                assert (root / "data/ui-language.txt").read_text("ascii") == code
+            print("PASS console language ja / en / ko", flush=True)
             for path in assets:
                 assert read(base, path)
             assert "dj_roster" in json.loads(read(base, "/status"))

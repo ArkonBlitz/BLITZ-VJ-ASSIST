@@ -3,6 +3,7 @@ import math
 import sys
 import tkinter as tk
 from tkinter import font
+from server.assist.language_tk import Button, Label
 
 BG = "#101114"
 PANEL = "#1c1e23"
@@ -25,12 +26,12 @@ def panel(parent, bg=PANEL, **kw):
 
 
 def label(parent, text, size=14, color=FG, bold=False, face=JP, **kw):
-    return tk.Label(parent, text=text, bg=parent["bg"], fg=color, bd=0, padx=0, pady=0,
+    return Label(parent, text=text, bg=parent["bg"], fg=color, bd=0, padx=0, pady=0,
                     font=(face, -size, "bold" if bold else "normal"), anchor="w", **kw)
 
 
 def button(parent, text, command, bg=BUTTON, fg=FG, **kw):
-    b = tk.Button(parent, text=text, command=command, relief="flat", bd=0,
+    b = Button(parent, text=text, command=command, relief="flat", bd=0,
                   highlightthickness=0, bg=bg, fg=fg, activebackground="#515b68",
                   activeforeground="white", disabledforeground="#828a98", padx=14,
                   pady=7, cursor="hand2", font=(JP, -14, "bold"), **kw)
@@ -154,9 +155,14 @@ class Deck:
         state = (title, artist, master, row.get("playing"), unresolved)
         if self.last != state:
             self.last = state
-            self.title.config(text=shorten(self.title, title or "ロード待ち", 294),
-                              fg=FG if title else MUTED)
-            self.artist.config(text=shorten(self.artist, artist or "—", 294))
+            if unresolved or not title:
+                self.title.config(text=title or "ロード待ち", fg=FG if title else MUTED)
+            else:
+                self.title.raw(shorten(self.title, title, 294), fg=FG)
+            if unresolved:
+                self.artist.config(text=artist)
+            else:
+                self.artist.raw(shorten(self.artist, artist or "—", 294))
             self.tags.config(text="MASTER" if master else "")
             playing = row.get("playing")
             self.play.config(text="▶ PLAY" if playing else "LOAD" if title and not unresolved else "—",

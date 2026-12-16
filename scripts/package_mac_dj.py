@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 VJ_FILES = ("config.example.yaml", ".env.example", "vj_mac.py", "vj_main.py",
             "bridge/web/diagnostic.html", "bridge/web/diagnostic.js") + tuple(
     "server/web/static/" + name for name in (
-        "assist.html", "assist.css", "assist.js", "assist_output.html", "assist_output.js",
+        "assist.html", "assist.css", "assist.js", "assist_lang.js", "assist_output.html", "assist_output.js",
         "fx_admin.js", "live_fx.js", "visuals.js", "youtube_preview.js", "niconico.js"))
 
 

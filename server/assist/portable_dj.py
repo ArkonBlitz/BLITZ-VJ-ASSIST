@@ -22,7 +22,8 @@ if __name__ == "__main__" and getattr(sys, "frozen", False):
     os.environ["BLITZ_PULSE_DATA_ROOT"] = str(DJ_HOME)
 
 from bridge.app import build_bridge_app
-from server.assist import dj
+from server.assist import dj, language_tk
+from server.assist.language import Language
 from server.assist.room import Room, authenticate, invite, parse, PATH, OPTIONS
 from server.config import AppConfig, RESOURCE_ROOT
 from server.assist.sender_widgets import (
@@ -171,6 +172,7 @@ class Window:
         self.task = self.ctx = self.hint = self.picker = None
         self.collection_xml = None
         self.marker = marker or (DJ_HOME / "guide-v1.done")
+        self.language = root.language = Language(self.marker.with_name("ui-language.txt"))
         self.read_titles = tk.BooleanVar(root, True)
         self.reverse = tk.BooleanVar(root, False)
         self.spotify = tk.BooleanVar(root, SPOTIFY_DEFAULT)
@@ -195,7 +197,7 @@ class Window:
         root.resizable(False, False)
         root.option_add("*Font", (JP, -14))
         root.protocol("WM_DELETE_WINDOW", self.close)
-        root.geometry("724x568")
+        root.geometry("804x594")
         top = panel(root, PANEL, height=58)
         top.pack(fill="x")
         top.pack_propagate(False)
@@ -204,12 +206,14 @@ class Window:
         pulse(mark, 3,17,BLUE,[3,7,12,5,15,10,4,8,3])
         label(top,"BLITZ-VJ-ASSIST",18,FG,True,"Segoe UI").pack(side="left")
         label(top," /  DJ SENDER",15,SOFT,True,MONO).pack(side="left")
+        self.languages = language_tk.selector(top, self.language, self.relabel)
+        self.languages.pack(side="right", padx=(0,14))
         self.nav = button(top, "ガイド", self.navigate)
         self.nav.pack(side="right", padx=(10,20))
         self.settings = button(top,"設定",lambda: self.show("settings"))
         self.indicator = label(top,"●  未接続",13,MUTED,True)
         self.indicator.pack(side="right",padx=8)
-        self.body = panel(root, BG, width=684, height=478)
+        self.body = panel(root, BG, width=764, height=504)
         self.body.pack(padx=20, pady=16)
         self.body.pack_propagate(False)
         self.main = panel(self.body, BG)
@@ -221,6 +225,19 @@ class Window:
         self.reverse.trace_add("write", self.update_options)
         self.spotify.trace_add("write", self.update_options)
         self.show("main" if self.marker.is_file() else 0)
+
+    def relabel(self):
+        language_tk.refresh(self.root)
+        if self.picker and self.picker.winfo_exists():
+            self.picker.title(self.language("曲のデッキを指定"))
+        if self.hint:
+            self.hint_text(self.hint)
+        if hasattr(self, "last_status"):
+            self.status(*self.last_status)
+
+    def hint_text(self, hint):
+        prefix = self.language("デッキ未確定  ／") + "  "
+        self.tip.raw(shorten(self.tip, prefix + hint["title"], 540), fg=ORANGE)
 
     def _input(self, parent, callback):
         row = panel(parent)
@@ -242,7 +259,7 @@ class Window:
         self.state.pack(side="right")
         row = panel(box)
         row.pack(fill="x")
-        self.action = button(row, "接続して送信", self.toggle, BLUE, WELL, width=12)
+        self.action = button(row, "接続して送信", self.toggle, BLUE, WELL, width=14)
         self.action.pack(side="right", padx=(8,0))
         self.code, self.paste_button = self._input(row, self.start)
         self.summary = label(box, "", 13, SOFT)
@@ -341,7 +358,7 @@ class Window:
                 continue
             if MAC and var is self.read_titles:
                 text = "画面照合  ／  rekordboxの左右2デッキから曲名とアーティストを取得"
-            opt=tk.Checkbutton(options,text=text,variable=var,anchor="w",bg=PANEL,fg=FG,
+            opt=language_tk.Checkbutton(options,text=text,variable=var,anchor="w",bg=PANEL,fg=FG,
                                selectcolor=WELL,activebackground=BUTTON,activeforeground=FG,
                                disabledforeground=MUTED,highlightthickness=0,bd=0,pady=6,
                                font=(JP,-14),cursor="hand2")
@@ -468,7 +485,7 @@ class Window:
             self.collection_xml=None
             self.xml_button.config(text=XML_CAPTION)
         else:
-            path=filedialog.askopenfilename(parent=self.root,title="rekordbox コレクションXML",
+            path=filedialog.askopenfilename(parent=self.root,title=self.language("rekordbox コレクションXML"),
                                              filetypes=[("rekordbox XML","*.xml")])
             if not path:
                 return
@@ -511,8 +528,10 @@ class Window:
             if not self.marker.is_file():
                 self.remember()
             self.indicator.config(text="●  送信中",fg=GREEN)
-            self.tip.config(text=shorten(self.tip, "デッキ未確定  ／  "+hint["title"],530) if hint else
-                            "曲をロードして左右の曲名を確認。本番DJはVJが選びます。",fg=ORANGE if hint else SOFT)
+            if hint:
+                self.hint_text(hint)
+            else:
+                self.tip.config(text="曲をロードして左右の曲名を確認。本番DJはVJが選びます。", fg=SOFT)
         else:
             self.indicator.config(text="●  未接続",fg=MUTED)
             self.tip.config(text="接続後に曲をロードして、左右の曲名を確認してください。",fg=SOFT)
@@ -528,7 +547,7 @@ class Window:
         if not ctx:
             return
         win = self.picker = tk.Toplevel(self.root)
-        win.title("曲のデッキを指定")
+        win.title(self.language("曲のデッキを指定"))
         win.configure(bg=BG,padx=20,pady=18)
         win.transient(self.root)
         label(win, text="このPCの曲を検索。候補にない曲は下の欄に直接入力できます。").pack()
@@ -629,7 +648,8 @@ class Window:
                             bool(reader and i in reader.needs_input))
 
     def status(self, msg, color=SOFT):
-        self.state.config(text=shorten(self.state,msg,490),fg=color)
+        self.last_status = msg, color
+        self.state.raw(shorten(self.state, self.language.status(msg), 530), fg=color)
 
     def start(self):
         if self.task:
@@ -692,6 +712,19 @@ class Window:
                 self.finish()
             await asyncio.sleep(.02)
         self.root.destroy()
+
+
+def check_languages(ui):
+    # Exercise all translations in the packaged app without touching user preferences.
+    for code, caption in (("ko", "연결 및 전송"), ("en", "Connect & send"), ("ja", "接続して送信")):
+        ui.language.code = code
+        ui.relabel()
+        for page in (0, 1, 2, "settings", "main"):
+            ui.show(page)
+            ui.root.update_idletasks()
+        if ui.action["text"] != caption:
+            raise RuntimeError("Sender translation missing")
+    print("PASS Sender UI ja / en / ko")
 
 
 async def self_test():
@@ -764,6 +797,7 @@ if __name__ == "__main__":
     root.withdraw()
     if MAC and "--self-test" in sys.argv:
         ui = Window(root, version_reader=lambda: None)
+        check_languages(ui)
         ui.invitation.set(invite("local-test", b"A"*16))
         for page in (0, 1, 2, "main", "settings", "main"):
             ui.show(page)
@@ -777,6 +811,7 @@ if __name__ == "__main__":
         print("PASS Mac UI, TLS, CoreMIDI, XML and encrypted loopback")
     elif "--self-test" in sys.argv:
         ui = Window(root, version_reader=lambda: "7.3.0")
+        check_languages(ui)
         if (not ui.read_titles.get() or ui.reverse.get() or not ui.spotify.get()
                 or any(option.cget("state") != "normal" for option in ui.options)):
             raise RuntimeError("Unexpected streaming defaults")

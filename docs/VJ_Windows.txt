@@ -1,5 +1,10 @@
 BLITZ VJ ASSIST  /  Windows 64bit
 
+日本語 / English / 한국어
+VJ ASSIST の画面上部で言語を選べます。次回も同じ言語で開きます。
+Choose a language at the top of the VJ console window. Your choice is saved.
+VJ ASSIST 화면 상단에서 언어를 선택하세요. 다음 실행 시에도 선택한 언어가 유지됩니다.
+
 【まず映してみる】
 1. ZIPを「すべて展開」し、BLITZ-VJ-ASSIST.exe をダブルクリックします。
    Pythonやsetup.batは不要です。黒いウィンドウは開いたままにします。

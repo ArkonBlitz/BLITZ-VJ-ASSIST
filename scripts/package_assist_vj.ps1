@@ -23,7 +23,7 @@ try {
         '--collect-all','av','--collect-data','soundcard','--collect-data','shazamio',
         '--copy-metadata','shazamio','--hidden-import','_cffi_backend',
         '--exclude-module','matplotlib','--exclude-module','pandas','--exclude-module','scipy')
-    foreach ($asset in @('assist.html','assist.css','assist.js','assist_output.html','assist_output.js',
+    foreach ($asset in @('assist.html','assist.css','assist.js','assist_lang.js','assist_output.html','assist_output.js',
                         'fx_admin.js','live_fx.js','visuals.js','youtube_preview.js','niconico.js')) {
         $options += @('--add-data',"$root/server/web/static/$($asset):server/web/static")
     }

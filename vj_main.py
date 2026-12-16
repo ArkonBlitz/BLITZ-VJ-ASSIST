@@ -35,7 +35,9 @@ def main():
         return
     base = Path(os.environ.get("LOCALAPPDATA") or Path.home())
     root = configure_data(base / "BLITZ VJ ASSIST")
-    print("BLITZ VJ ASSIST  /  保存先", root, flush=True)
+    from server.assist.language import Language
+    lang = Language(root / "data/ui-language.txt")
+    print(lang("BLITZ VJ ASSIST  /  保存先"), root, flush=True)
     if mode == ["--bridge"]:
         from bridge.__main__ import main as bridge
         sys.argv = sys.argv[:1]
@@ -45,10 +47,10 @@ def main():
         configure()
     elif not mode:
         from server.assist.app import main as console
-        print("終了するときは、このウィンドウで Ctrl+C を押してください。", flush=True)
+        print(lang("終了するときは、このウィンドウで Ctrl+C を押してください。"), flush=True)
         console()
     else:
-        raise ValueError("起動オプションは --bridge / --midi / --self-test のみです。")
+        raise ValueError(lang("起動オプションは --bridge / --midi / --self-test のみです。"))
 
 
 if __name__ == "__main__":
@@ -60,7 +62,9 @@ if __name__ == "__main__":
             raise
         import traceback
         traceback.print_exc()
-        print("起動に失敗しました。別のVJ ASSISTやBridgeが起動中の場合は先に終了してください。")
+        from server.assist.language import Language
+        lang = Language(Path(os.environ.get("BLITZ_PULSE_DATA_ROOT", ".")) / "data/ui-language.txt")
+        print(lang("起動に失敗しました。別のVJ ASSISTやBridgeが起動中の場合は先に終了してください。"))
         if sys.stdin.isatty():
-            input("Enterで閉じます。")
+            input(lang("Enterで閉じます。"))
         sys.exit(1)

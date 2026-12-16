@@ -10,6 +10,9 @@
 <header>
   <div class="brand"><svg viewBox="0 0 36 32" width="36" aria-hidden="true"><path fill="currentColor" d="M0 18 10 0h8l-6 12h9L11 32l2-14zm18 9 5-10h-5L27 0h8l-7 12h6L22 27z"/></svg>BLITZ PULSE <span>VJ ASSIST</span></div>
   <div class="row">
+    <select id="language" aria-label="Language / 言語 / 언어">
+      <option lang="ja" value="ja">日本語</option><option lang="en" value="en">English</option><option lang="ko" value="ko">한국어</option>
+    </select>
     <span id="network">接続中</span>
     <div class="row views" role="group" aria-label="ワークスペース">
       <button id="liveMode" aria-pressed="true">ライブ</button>
@@ -207,10 +210,12 @@
   </section>
   <footer>手動で本番に出してもPLAY自動切替は続きます。切替を止めたいときはHOLDを使ってください。</footer>
 </main>
+<script src="/ui-language.js"></script>
+<script src="/static/assist_lang.js"></script>
 <script src="/static/youtube_preview.js"></script>
 <script src="/static/niconico.js"></script>
 <script src="/static/visuals.js"></script>
 <script src="/static/fx_admin.js"></script>
-<script src="/static/assist.js?v=20261215-3"></script>
+<script src="/static/assist.js?v=languages-1"></script>
 </body>
 </html>

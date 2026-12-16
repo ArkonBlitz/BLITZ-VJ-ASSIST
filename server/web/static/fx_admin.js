@@ -1,4 +1,5 @@
 window.fxAdmin = (() => {
+  const fxText=window.assistText || (value=>value);
   const el = name => document.getElementById("fx-" + name);
   const assist = document.getElementById("live-fx")?.dataset?.assist==="1";
   const bank = el("bank").querySelectorAll("button");
@@ -10,12 +11,12 @@ window.fxAdmin = (() => {
   function status() {
     if (!current) return;
     const ready = clock?.bpm && Date.now() - clock.at < 900;
-    el("tempo").textContent = current.sync === "off" ? "自動FXをオンにすると、指定した拍数ごとに効果が変わります。"
-      : current.sync === "manual" ? "手動同期中 · TAPでテンポと拍の頭を合わせられます。"
-      : ready && clock.estimated ? "受信音から推定 · "+clock.bpm.toFixed(1)+" BPM"
-      : ready ? "内部Deck " + clock.deck + " · " + clock.bpm.toFixed(1) + " BPM · " +
-        (clock.grid ? "ビートグリッド" : "曲頭から推定")
-      : "同期信号待ち · BPMが取れない場合はTAPで手動同期できます。";
+    el("tempo").textContent = current.sync === "off" ? fxText("自動FXをオンにすると、指定した拍数ごとに効果が変わります。")
+      : current.sync === "manual" ? fxText("手動同期中 · TAPでテンポと拍の頭を合わせられます。")
+      : ready && clock.estimated ? fxText("受信音から推定 · ")+clock.bpm.toFixed(1)+" BPM"
+      : ready ? fxText("内部Deck ") + clock.deck + " · " + clock.bpm.toFixed(1) + " BPM · " +
+        (clock.grid ? fxText("ビートグリッド") : fxText("曲頭から推定"))
+      : fxText("同期信号待ち · BPMが取れない場合はTAPで手動同期できます。");
   }
   setInterval(status, 500);
   function draw(value) {
@@ -34,13 +35,13 @@ window.fxAdmin = (() => {
     el("target").value = value.fx_target;
     el("visual").value = value.visual;
     const picked = Array.from(el("visual").options).find(o => o.value === value.resolved_visual);
-    el("picked").textContent = value.visual === "random" && picked ? "選択中 · " + picked.textContent : "";
+    el("picked").textContent = value.visual === "random" && picked ? fxText("選択中 · ") + picked.textContent : "";
     if (assist) {
       const active = Array.from(bank).find(b=>b.dataset.effect===value.effect);
-      const effect = value.auto ? "自動" : value.effect!=="off" && active?.textContent.trim();
+      const effect = value.auto ? fxText("自動") : value.effect!=="off" && active?.textContent.trim();
       const visual = value.visual!=="off" && (picked || el("visual").selectedOptions[0])?.textContent;
-      const parts = [effect && effect+" "+value.strength+"%", value.sync!=="off" && value.interval+"拍",
-        visual && visual+({overlay:" 重ね",always:" 常時",missing:" 待機"})[value.visual_mode], value.overlay];
+      const parts = [effect && effect+" "+value.strength+"%", value.sync!=="off" && value.interval+fxText("拍"),
+        visual && visual+({overlay:fxText(" 重ね"),always:fxText(" 常時"),missing:fxText(" 待機")})[value.visual_mode], value.overlay];
       const summary = document.getElementById("fxSummary");
       summary.textContent = summary.title = parts.filter(Boolean).join("  /  ") || "OFF";
     }
@@ -62,12 +63,12 @@ window.fxAdmin = (() => {
       if (!response.ok) throw Error();
       const {files, folder} = await response.json();
       el("path").textContent = folder;
-      select.replaceChildren(new Option("なし", ""), ...files.map(f => new Option(f, f)));
+      select.replaceChildren(new Option(fxText("なし"), ""), ...files.map(f => new Option(f, f)));
       select.value = current?.overlay || "";
       if (current?.overlay && !files.includes(current.overlay)) {
-        select.add(new Option("見つかりません · " + current.overlay, current.overlay, true, true));
+        select.add(new Option(fxText("見つかりません · ") + current.overlay, current.overlay, true, true));
       }
-    } catch { el("path").textContent = "素材フォルダを読み込めません。"; }
+    } catch { el("path").textContent = fxText("素材フォルダを読み込めません。"); }
   }
   async function send() {
     if (sending || !pending) return;
@@ -82,7 +83,7 @@ window.fxAdmin = (() => {
       if (!pending) draw(applied);
       el("error").textContent = "";
     } catch {
-      el("error").textContent = "反映できませんでした。接続と素材を確認してください。";
+      el("error").textContent = fxText("反映できませんでした。接続と素材を確認してください。");
       const state = await fetch(assist?"/status":"/api/state").then(r => r.json()).catch(() => null);
       if (!pending && state?.live_fx) draw(state.live_fx);
     } finally {

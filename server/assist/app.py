@@ -14,7 +14,8 @@ from typing import Literal
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
+from server.assist.language import Language, MESSAGES
 from pydantic import BaseModel
 from rapidfuzz import fuzz
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -558,6 +559,7 @@ def directory(value):
 
 def build(config, *, desktop=None):
     desk = Console(config)
+    language = getattr(desktop, "language", None) or Language(config.resolve_path("data/ui-language.txt"))
     if desktop:
         desk.audio.capture_fn = desktop.capture
         desk.syncroom = Syncroom(factory=desktop.midi.prepare)
@@ -605,13 +607,26 @@ def build(config, *, desktop=None):
     async def home():
         return FileResponse(STATIC / "assist.html")
 
+    @app.get("/ui-language.js")
+    async def ui_language():
+        data = json.dumps({"code": language.code, "messages": MESSAGES}, ensure_ascii=False)
+        return Response("window.blitzLocale=" + data + ";", media_type="application/javascript")
+
+    @app.post("/language")
+    async def set_language(code: Literal["ja", "en", "ko"]):
+        try:
+            language.set(code)
+        except OSError:
+            raise HTTPException(503, "設定を保存できません。") from None
+        return {"language": language.code}
+
     @app.get("/output")
     async def output():
         return FileResponse(STATIC / "assist_output.html")
 
     @app.get("/static/{name}")
     async def static(name: str):
-        if name not in {"visuals.js", "assist.js", "assist.css", "assist_output.js", "niconico.js",
+        if name not in {"visuals.js", "assist.js", "assist_lang.js", "assist.css", "assist_output.js", "niconico.js",
                          "youtube_preview.js", "live_fx.js", "fx_admin.js"}:
             raise HTTPException(404)
         return FileResponse(STATIC / name)
@@ -642,7 +657,7 @@ def build(config, *, desktop=None):
         if desk.pulse.reload():
             desk.mapping_revision += 1
             desk.cues.db_choices.clear()
-        return dict(progress=desk.progress, count=desk.count, music=desk.settings.get("music", ""),
+        return dict(language=language.code, progress=desk.progress, count=desk.count, music=desk.settings.get("music", ""),
                     pulse_db=desk.pulse.status(), mapping_revision=desk.mapping_revision,
                     live_fx=desk.fx.visual_settings(),
                     linked=desk.cues.task is not None, link=desk.cues.status,
@@ -750,7 +765,7 @@ def build(config, *, desktop=None):
         initial = desk.settings.get("music") if music else str(desk.folder)
         try:
             return await asyncio.to_thread(desktop.browse if desktop else _browse_for_directory, initial or str(Path.home()),
-                                           "音源フォルダを選択" if music else "映像フォルダを選択")
+                                           language("音源フォルダを選択" if music else "映像フォルダを選択"))
         except Exception:
             raise HTTPException(503, "フォルダのパスを入力してください。")
 

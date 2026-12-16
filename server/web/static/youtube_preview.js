@@ -1,3 +1,4 @@
+const ytText=window.assistText || (value=>value);
 // Run the test in the visible admin window. It must never change the live output.
 let youtubeLoading;
 function loadPreviewApi() {
@@ -9,7 +10,7 @@ function loadPreviewApi() {
       clearTimeout(timer);
       youtubeLoading = null;
       script.remove();
-      reject(new Error("YouTubeプレーヤーを読み込めません。通信環境を確認してください。"));
+      reject(new Error(ytText("YouTubeプレーヤーを読み込めません。通信環境を確認してください。")));
     };
     const timer = setTimeout(fail, 10000);
     window.onYouTubeIframeAPIReady = () => {
@@ -26,8 +27,8 @@ function loadPreviewApi() {
 function previewPlayback(api, mount, id, signal) {
   return new Promise((resolve, reject) => {
     let player, settled = false, playingTimer;
-    const timeout = setTimeout(() => end("再生開始を確認できませんでした。通信環境を確認して再試行してください。"), 15000);
-    const cancel = () => end("確認を中止しました。");
+    const timeout = setTimeout(() => end(ytText("再生開始を確認できませんでした。通信環境を確認して再試行してください。")), 15000);
+    const cancel = () => end(ytText("確認を中止しました。"));
     function end(reason) {
       if (settled) return;
       settled = true;
@@ -63,24 +64,24 @@ function previewPlayback(api, mount, id, signal) {
               try {
                 if (e.target.getPlayerState() === api.PlayerState.PLAYING &&
                     e.target.getVideoData().video_id === id) end();
-              } catch { end("動画を確認できませんでした。再試行してください。"); }
+              } catch { end(ytText("動画を確認できませんでした。再試行してください。")); }
             }, 800);
           },
-          onAutoplayBlocked() { end("ブラウザが自動再生を制限しています。再生を許可して再試行してください。"); },
+          onAutoplayBlocked() { end(ytText("ブラウザが自動再生を制限しています。再生を許可して再試行してください。")); },
           onError(e) {
             const reason = {
-              2: "動画IDが正しくありません。",
-              5: "この環境で再生できません。別のブラウザでも確認してください。",
-              100: "非公開、削除済み、または存在しない動画です。",
-              101: "投稿者が外部プレーヤーでの再生を許可していません。",
-              150: "投稿者が外部プレーヤーでの再生を許可していません。",
-              153: "プレーヤーの参照元を確認できません。管理画面を通常のブラウザで開き直してください。"
-            }[e.data] || "YouTubeで再生できませんでした。";
+              2: ytText("動画IDが正しくありません。"),
+              5: ytText("この環境で再生できません。別のブラウザでも確認してください。"),
+              100: ytText("非公開、削除済み、または存在しない動画です。"),
+              101: ytText("投稿者が外部プレーヤーでの再生を許可していません。"),
+              150: ytText("投稿者が外部プレーヤーでの再生を許可していません。"),
+              153: ytText("プレーヤーの参照元を確認できません。管理画面を通常のブラウザで開き直してください。")
+            }[e.data] || ytText("YouTubeで再生できませんでした。");
             end(reason + "（YouTube " + e.data + "）");
           }
         }
       });
-    } catch { end("プレーヤーを起動できませんでした。"); }
+    } catch { end(ytText("プレーヤーを起動できませんでした。")); }
   });
 }
 
@@ -100,22 +101,22 @@ async function checkMappingPlayback(body) {
   dialog.showModal();
   while (!signal.aborted) {
     retry.hidden = true;
-    close.textContent = "キャンセル";
+    close.textContent = ytText("キャンセル");
     mount.hidden = true;
-    status.textContent = "動画を確認しています…";
+    status.textContent = ytText("動画を確認しています…");
     try {
       const res = await fetch("/api/mapping/preview", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ video: body.video }), signal
       });
       const item = await res.json();
-      if (!res.ok) throw new Error(item.detail || "動画IDを確認できません。");
+      if (!res.ok) throw new Error(item.detail || ytText("動画IDを確認できません。"));
       if (signal.aborted) return false;
       const nico = item.video_id.startsWith("nico:");
       const api = nico ? null : await loadPreviewApi();
       if (signal.aborted) return false;
       mount.hidden = false;
-      status.textContent = "無音でテスト再生中です。再生できたら自動で登録します。";
+      status.textContent = ytText("無音でテスト再生中です。再生できたら自動で登録します。");
       if (nico) await previewNico(mount, item.video_id, signal);
       else await previewPlayback(api, mount, item.video_id, signal);
       if (signal.aborted) return false;
@@ -125,9 +126,9 @@ async function checkMappingPlayback(body) {
     } catch (error) {
       if (signal.aborted) return false;
       mount.hidden = true;
-      status.textContent = "登録していません。 " + error.message;
+      status.textContent = ytText("登録していません。 ") + error.message;
       retry.hidden = false;
-      close.textContent = "閉じる";
+      close.textContent = ytText("閉じる");
       await new Promise(resolve => {
         retry.onclick = resolve;
         signal.addEventListener("abort", resolve, {once:true});
