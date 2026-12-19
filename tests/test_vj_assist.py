@@ -347,6 +347,60 @@ class AssistTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(compact(dict(type="deck_track_loaded",deck=1,
                                       track={"title":"$A7 is a song"}))["track"]["title"],"$A7 is a song")
 
+    async def test_direct_and_vpn_streams_keep_unplaced_hint_until_load(self):
+        from contextlib import asynccontextmanager
+        from server.assist import dj
+
+        track = dict(artist="Band", title="Stream")
+        events = [
+            dict(type="apple_track_detected", track=track, prepared_track=None),
+            dict(type="tempo_master_changed", deck=1, prepared_track=None),
+            dict(type="tick", prepared_track=None),
+            dict(type="deck_track_loaded", deck=2, track=track, prepared_track=None),
+        ]
+
+        async def bridge(ws):
+            for event in events:
+                await ws.send(json.dumps(event))
+
+        # Exercise both ends of the VPN relay on an ephemeral loopback port.
+        listen = websockets.serve
+        relay_port = asyncio.get_running_loop().create_future()
+
+        @asynccontextmanager
+        async def loopback(handler, host, port, **kwargs):
+            async with listen(handler, "127.0.0.1", 0, **kwargs) as server:
+                relay_port.set_result(server.sockets[0].getsockname()[1])
+                yield server
+
+        async with listen(bridge, "127.0.0.1", 0) as server:
+            url = f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+            direct, relay = [], []
+            with patch.object(dj, "LOCAL", url), patch.object(dj, "MidiInput") as midi:
+                midi.return_value.packet.return_value = dict(type="faders")
+                await asyncio.wait_for(dj.stream("", "", direct.append), 3)
+                with patch.object(websockets, "serve", loopback), patch("builtins.print"):
+                    task = asyncio.create_task(dj.serve("127.0.0.1", "test"))
+                    try:
+                        port = await asyncio.wait_for(relay_port, 2)
+                        with patch.object(dj, "PORT", port):
+                            await asyncio.wait_for(dj.stream("127.0.0.1", "test", relay.append), 3)
+                    finally:
+                        task.cancel()
+                        await asyncio.gather(task, return_exceptions=True)
+        relay = [p for p in relay if p["type"] != "faders"]
+        self.assertEqual([p for p in direct if p["type"] != "faders"], relay)
+        cues = self.console.cues
+        for packet in relay[:-1]:
+            cues.event(packet)
+        self.assertEqual(cues.master, 1)
+        self.assertEqual(cues.waiting, ("Band", "Stream"))
+        self.assertFalse(cues.loaded or cues.playing)
+        cues.event(relay[-1])
+        self.assertIsNone(cues.waiting)
+        self.assertEqual(cues.loaded, {2: ("Band", "Stream")})
+        await asyncio.gather(*cues.jobs.values())
+
     async def test_stream_hint_survives_ticks_and_never_assigns_a_deck(self):
         from server.assist.dj import CuePackets
         from server.assist.room import clean_event
@@ -419,6 +473,23 @@ class AssistTests(unittest.IsolatedAsyncioTestCase):
             desk.audio.feed(silence)
         self.assertEqual(desk.program["video"],"曲.mp4")
 
+    def test_stopping_audio_after_silence_resumes_dj_only_mix(self):
+        desk, cues = self.console, self.console.cues
+        desk.fader_mode = "play"
+        cues.loaded = {2: ("Band", "Second")}
+        cues.playing = {2: 1}
+        cues.assigned[2] = dict(video="曲.mp4")
+        cues.event(dict(type="faders", status="connected", left=0, right=127))
+        self.audio.feed(np.ones(BLOCK)*.1)
+        for _ in range(2*FPS):
+            self.audio.feed(np.zeros(BLOCK))
+        self.assertTrue(desk.idle)
+        self.assertIsNone(desk.mix())
+        self.audio.stop()
+        self.assertFalse(desk.idle)
+        self.assertEqual(desk.mix()["sources"]["2"]["video"], "曲.mp4")
+        self.assertEqual(desk.mix()["levels"], [0, 1])
+
     def test_next_is_manual_and_survives_recognition_changes(self):
         desk = self.console
         desk.config.youtube.enabled = True
@@ -481,6 +552,30 @@ class AssistTests(unittest.IsolatedAsyncioTestCase):
         faders(127,0,0)
         self.assertEqual(desk.program["number"],2)
 
+    async def test_same_play_assignment_preserves_manual_take_and_next(self):
+        desk, cues = self.console, self.console.cues
+        desk.fader_mode = "play"
+        track = dict(artist="Band", title="First")
+        cues.event(dict(type="bridge_snapshot", decks={"1": track}, tempo_master_deck=1,
+                        playing={"1": 3}))
+        await asyncio.gather(*cues.jobs.values())
+        for next_clip in (False, True):
+            if next_clip:
+                desk.queue(self.request("映像.webm"))
+                desk.release(desk.standby["token"], True)
+            else:
+                desk.take(self.request("映像.webm"))
+            before = desk.program.copy()
+            desk.assign(Slot(**self.request("曲.mp4").model_dump(), deck=1, **track))
+            cues.trigger()
+            self.assertEqual(desk.program, before)
+            self.assertIsNone(desk.mix())
+            cues.event(dict(type="deck_play_stopped", deck=1))
+            with patch("server.assist.cues.time.monotonic", return_value=100):
+                cues.event(dict(type="deck_play_started", deck=1, track=track, position=0))
+            self.assertEqual(desk.program["video"], "曲.mp4")
+            self.assertEqual(desk.program["deck"], 1)
+
     async def test_manual_take_and_next_preserve_play_until_audible_deck_changes(self):
         desk, cues = self.console,self.console.cues
         tracks = {"1":dict(artist="A",title="One"),"2":dict(artist="B",title="Two")}
@@ -538,6 +633,60 @@ class AssistTests(unittest.IsolatedAsyncioTestCase):
         desk.sound(False)
         self.assertIsNone(desk.mix())
         self.assertEqual(desk.program["video"],"")
+
+    def test_output_rejection_expires_without_reloading_or_bypassing_disabled_video(self):
+        desk, cues = self.console, self.console.cues
+        pair, vid = ("Band", "First"), "abcde123456"
+        desk.config.youtube.enabled = True
+        cues.loaded[1] = pair
+        desk.library.saved_videos(pair, dict(remote=dict(id=vid, title="First")))
+        with patch("server.matching.youtube_api.time.monotonic", return_value=1000) as now:
+            desk.youtube.report_output_error(vid, 101)
+            self.assertTrue(desk.saved_items(pair)[0]["disabled"])
+            self.assertIsNone(cues.play_item(1)[0])
+            now.return_value += 599
+            self.assertEqual(cues.prepare_decks(), {})
+            now.return_value += 2
+            self.assertEqual(cues.prepare_decks()["1"]["remote"]["id"], vid)
+            desk.youtube.report_output_error(vid, 101)
+            self.assertIsNone(cues.play_item(1)[0])
+            desk.config.youtube.enabled = False
+            cues.db_choices.clear()
+            self.assertIsNone(cues.play_item(1)[0])
+            now.return_value += 601
+            self.assertIsNone(cues.play_item(1)[0])
+
+    def test_first_play_with_closed_faders_runs_hidden_without_changing_program(self):
+        desk, cues = self.console, self.console.cues
+        desk.fader_mode = "play"
+        cues.loaded[1] = ("Band", "First")
+        cues.assigned[1] = dict(video="曲.mp4")
+        cues.playing[1] = 123
+        cues.master = 1
+        before = desk.program.copy()
+        cues.event(dict(type="faders", status="connected", left=0, right=0))
+        self.assertEqual(desk.program, before)
+        self.assertEqual(desk.mix()["levels"], [0, 0])
+        source = desk.mix()["sources"]["1"]
+        self.assertEqual(source, dict(video="曲.mp4", play_id=123))
+        cues.event(dict(type="faders", status="connected", left=127, right=0))
+        self.assertEqual(desk.mix()["levels"], [1, 0])
+        self.assertEqual(desk.mix()["sources"]["1"], source)
+        self.assertEqual(desk.program["video"], "曲.mp4")
+
+    def test_play_uses_the_only_known_vertical_fader_even_on_non_master(self):
+        cues = self.console.cues
+        cues.loaded = {1: ("A", "First"), 2: ("B", "Second")}
+        cues.playing = {1: 1, 2: 2}
+        for deck in (1, 2):
+            cues.master = 3 - deck
+            cues.faders = dict(status="connected", left=None, right=None, cross=None)
+            self.assertEqual(cues.play_weights(), {cues.master: 127})
+            side = "left" if deck == 1 else "right"
+            cues.faders[side] = 91
+            self.assertEqual(cues.play_weights(), {deck: 91})
+            cues.faders[side] = 0
+            self.assertEqual(cues.play_weights(), {})
 
     def test_fader_modes_do_not_guess_unknown_positions(self):
         midi = dict(status="connected",left=127,right=0,cross=127)
@@ -784,6 +933,58 @@ class AssistTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(desk.program["video"],"映像.webm")
         cues.event(dict(type="rekordbox_disconnected"))
         self.assertFalse(desk.program["video"])
+
+    def test_prepared_intro_waits_for_audio_and_keeps_original_timing(self):
+        desk, cues = self.console, self.console.cues
+        pair = ("Band", "First")
+        desk.auto = True
+        desk.library.remember(42, str(desk.video("曲.mp4")), approve=True)
+        cues.loaded, cues.master, cues.ready = {1: pair}, 1, {pair: (42, None)}
+        cues.update()
+        self.assertEqual(cues.preload, ["曲.mp4"])
+        desk.sound(False)
+        with patch("server.assist.cues.time.monotonic", return_value=100) as now:
+            cues.event(dict(type="deck_play_started", deck=1, position=.12,
+                            track=dict(artist="Band", title="First")))
+            self.assertFalse(desk.program["video"])
+            now.return_value += .25
+            desk.sound(True)
+            self.assertEqual(desk.program["video"], "曲.mp4")
+            self.assertAlmostEqual(desk.output()["seek"], .37)
+            number = desk.program["number"]
+            desk.sound(True)
+            self.assertEqual(desk.program["number"], number)
+
+    def test_delayed_audio_cannot_take_a_stale_unapproved_or_held_intro(self):
+        desk, cues = self.console, self.console.cues
+        pair = ("Band", "First")
+        desk.auto = True
+        start = dict(type="deck_play_started", deck=1, position=.12,
+                     track=dict(artist="Band", title="First"))
+        for reason in ("expired", "master", "stop", "revoked", "held", "mid-song", "reload"):
+            with self.subTest(reason=reason):
+                cues.reset()
+                desk.held = False
+                desk.library.remember(42, str(desk.video("曲.mp4")), approve=True)
+                cues.loaded, cues.master, cues.ready = {1: pair}, 1, {pair: (42, None)}
+                desk.sound(False)
+                with patch("server.assist.cues.time.monotonic", return_value=100) as now:
+                    cues.event(dict(start, position=12 if reason == "mid-song" else .12))
+                    if reason == "expired":
+                        now.return_value += 1.1
+                    elif reason == "master":
+                        for deck in (2, 1):
+                            cues.event(dict(type="tempo_master_changed", deck=deck))
+                    elif reason == "stop":
+                        cues.event(dict(type="deck_play_stopped", deck=1))
+                    elif reason == "revoked":
+                        desk.library.revoke(42)
+                    elif reason == "held":
+                        desk.held = True
+                    elif reason == "reload":
+                        cues.event(dict(start, type="deck_track_loaded"))
+                    desk.sound(True)
+                    self.assertFalse(desk.program["video"])
 
     def test_bpm(self):
         self.assertIsNone(tempo([0]*500))

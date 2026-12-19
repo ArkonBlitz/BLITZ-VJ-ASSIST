@@ -6,6 +6,16 @@
 
 VJ ASSIST는 [BLITZ PULSE](https://github.com/ArkonBlitz/BLITZ_PULSE)에서 독립한 앱입니다. 혼자서 DJ와 VJ를 겸하거나, 원격으로 최대 6명의 DJ를 초대해 본방송을 맡을 DJ를 선택할 수 있습니다.
 
+## 이번 빌드의 변경 사항
+
+아래 표는 공개된 릴리스로 연결됩니다. 이 브랜치의 Mac 버전은 GitHub에 로그인한 뒤 [VJ](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/actions/workflows/mac-vj.yml?query=branch%3Acodex%2Ffix19-20261220) 또는 [Sender](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/actions/workflows/mac-dj.yml?query=branch%3Acodex%2Ffix19-20261220)의 성공한 실행에서 CPU에 맞는 파일을 받으세요. ZIP 안에 ZIP이 있으면 둘 다 순서대로 압축을 풉니다.
+
+- 양쪽 페이더를 닫고 PLAY를 눌러도 현재 화면을 유지한 채 다음 영상이 뒤에서 재생됩니다. 한쪽 값만 수신하면 해당 페이더를 따릅니다. 같은 재생 중에 영상을 다시 지정해도 수동 TAKE와 NEXT가 유지됩니다.
+- 오디오 자동 모드는 준비와 승인이 끝난 곡에 한해 시작 음성을 최대 1초 기다립니다. 무음 대기 중 수신을 직접 중지하면 DJ 정보로 자동 믹스를 재개합니다. 장치 연결이 끊기면 대기를 유지합니다.
+- 직결, VPN, Sender 모두 다음 LOAD까지 덱 미확정 곡을 유지합니다. Bridge는 좌우 변경 후 곡명을 올바른 덱에 표시하며 연결이 끊기면 이전 재생 정보를 지웁니다. 일시적으로 거부된 영상은 비활성화하지 않은 경우 10분 뒤 다시 후보가 됩니다.
+
+방송 전 실제 장비로 곡명, 페이더, TAKE, OBS 출력과 SYNCROOM 오디오를 확인하세요. 앱 자체 테스트에는 모의 입력을 사용합니다.
+
 ## 다운로드
 
 | 역할 | Windows x64 | Mac · Apple Silicon | Mac · Intel |

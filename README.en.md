@@ -6,6 +6,16 @@
 
 VJ ASSIST runs independently of [BLITZ PULSE](https://github.com/ArkonBlitz/BLITZ_PULSE). You can work solo or invite up to six remote DJs and choose who's live.
 
+## Changes in this build
+
+The table below links to published releases. For this branch, sign in to GitHub and open a successful [VJ](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/actions/workflows/mac-vj.yml?query=branch%3Acodex%2Ffix19-20261220) or [Sender](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/actions/workflows/mac-dj.yml?query=branch%3Acodex%2Ffix19-20261220) run. Choose the Mac artifact for your CPU and unzip both layers if needed.
+
+- PLAY can start a clip behind closed faders without replacing the current picture. A single known channel fader is respected. Reassigning a clip during the same PLAY keeps your manual TAKE or NEXT.
+- Audio auto waits up to one second for an approved, prepared intro. Stopping audio capture during silence returns control to DJ events. An accidental disconnect keeps the output on standby.
+- Direct, VPN and Sender connections retain unassigned track hints until LOAD. Bridge keeps pending titles on the correct deck after a swap and clears stale playback on disconnect. Temporarily rejected clips are eligible again after ten minutes unless disabled.
+
+Before going live, check track names, faders, TAKE, OBS output and SYNCROOM audio with your own equipment. The packaged self-tests use simulated input.
+
 ## Downloads
 
 | Role | Windows x64 | Mac · Apple Silicon | Mac · Intel |

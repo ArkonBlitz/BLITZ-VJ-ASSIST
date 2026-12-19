@@ -11,6 +11,9 @@ from server.assist.collection import collection_rows, local_tracks
 from server.assist.library import FORMATS
 from server.assist.midi import cross_gain
 
+# Allow a short gap between the transport event and incoming audio.
+INTRO_AUDIO_GRACE = 1.0
+
 
 def identity(track):
     info = label(track)
@@ -49,6 +52,7 @@ class Cues:
         self.play_mix = None
         self.picks = {}
         self.waiting = self.master = self.live = None
+        self.pending_intro = None
         self.ready = {}
         self.preload = []
         self.note = ""
@@ -272,7 +276,6 @@ class Cues:
     def play_weights(self):
         midi = self.faders if self.faders.get("status") == "connected" else {}
         cross = midi.get("cross")
-        both_known = all(midi.get(side) is not None for side in ("left","right"))
         weights = {}
         for deck, side in ((1,"left"),(2,"right")):
             if deck not in self.playing or deck not in self.loaded:
@@ -280,7 +283,7 @@ class Cues:
             gain = midi.get(side)
             if gain is None and midi.get("left" if deck==2 else "right") is not None:
                 continue
-            if not both_known and cross is None and deck != self.master:
+            if gain is None and cross is None and deck != self.master:
                 continue
             gain = 127 if gain is None else gain
             if cross is not None:
@@ -302,7 +305,8 @@ class Cues:
         return deck
 
     def play_key(self, deck):
-        return (deck, self.loaded[deck], self.playing[deck], self.assigned.get(deck,{}).get("token"))
+        # Assignments change the automatic pick, not the identity of a PLAY.
+        return (deck, self.loaded[deck], self.playing[deck])
 
     def manual_take(self):
         """Override only this play, never disable tracking of the next audible deck."""
@@ -321,7 +325,9 @@ class Cues:
         if not item:
             if pair not in self.db_choices:
                 try:
-                    rows = desk.saved_items(pair)
+                    # Cache the DB choice only. Temporary output refusals are
+                    # checked below on each use, including after they expire.
+                    rows = desk.saved_items(pair, check_cooldown=False)
                 except (sqlite3.Error, OSError):
                     return None, "VJ DBを確認できません"
                 self.db_choices[pair] = rows
@@ -374,7 +380,9 @@ class Cues:
                 if item.get("remote"):
                     source["remote"] = item["remote"]
                 sources[str(i)] = source
-        if self.play_mix is not None or any(i in weights for i in items):
+        # A closed deck still needs a running player, even on the first PLAY.
+        # Only positive weights below can change PROGRAM.
+        if self.play_mix is not None or sources:
             self.play_mix = dict(sources=sources, levels=[weights.get(i,0)/127 for i in (1,2)],
                                  follow_play=True)
         if not deck:
@@ -383,7 +391,7 @@ class Cues:
             self.note = f"Deck {deck} "+errors[deck]
             return
         item = items[deck]
-        key = (*self.play_key(deck),item.get("key"))
+        key = (*self.play_key(deck), item.get("token"), item.get("key"))
         if self.active_play == key and desk.program.get("deck")==deck:
             return
         video, remote = item.get("video",""),item.get("remote")
@@ -432,6 +440,7 @@ class Cues:
         return rows
 
     def invalidate(self):
+        self.pending_intro = None
         self.picks.clear()
         self.db_choices.clear()
         if not self.loaded and not self.waiting:
@@ -479,9 +488,12 @@ class Cues:
             self.waiting = identity(event["prepared_track"])
         if kind == "tempo_master_changed":
             self.master = deck
+            if self.pending_intro and self.pending_intro[0] != deck:
+                self.pending_intro = None
             if self.live and self.live[0] != deck:
                 self.live = None
         elif kind == "decks_swapped":
+            self.pending_intro = None
             a, b = event["decks"]
             swap = {a:b, b:a}
             for mapping in (self.loaded, self.assigned, self.playing):
@@ -502,10 +514,16 @@ class Cues:
                 self.live = None
             if kind in ("deck_track_loaded", "deck_track_cleared", "deck_play_stopped"):
                 self.playing.pop(deck, None)
+                if self.pending_intro and self.pending_intro[0] == deck:
+                    self.pending_intro = None
             if kind == "deck_play_started":
                 pair, position = identity(event.get("track")), event.get("position")
                 if pair and pair == self.loaded.get(deck) and type(position) in (int, float) and 0 <= position < 86400:
                     self.playing[deck] = time.monotonic()-position
+                    # Two starts can have the same estimated origin, especially
+                    # after a rapid stop/start on a coarse system clock.
+                    if self.manual_play and self.manual_play[0] == deck:
+                        self.manual_play = None
                 else:
                     self.playing.pop(deck, None)
                 if deck == self.master and not standby:
@@ -523,7 +541,8 @@ class Cues:
     def start(self, deck, pair, position):
         desk = self.desk
         self.live = None
-        if not desk.auto or desk.held or desk.idle or not pair or self.loaded.get(deck) != pair:
+        self.pending_intro = None
+        if not desk.auto or desk.held or not pair or self.loaded.get(deck) != pair:
             return
         if type(position) not in (int, float) or not 0 <= position <= 1:
             return
@@ -531,11 +550,27 @@ class Cues:
         if not pick:
             self.note = "曲頭の準備なし。音声照合待ち"
             return
+        started = self.playing[deck]
+        if desk.idle:
+            self.pending_intro = (deck, pair, started, pick, time.monotonic() + INTRO_AUDIO_GRACE)
+            return
+        self._publish_intro(deck, pair, started, pick)
+
+    def resume_intro(self):
+        pending, self.pending_intro = self.pending_intro, None
+        if not pending or not self.desk.auto or self.desk.held or self.desk.idle:
+            return
+        deck, pair, started, pick, deadline = pending
+        if (time.monotonic() <= deadline and self.master == deck and self.loaded.get(deck) == pair
+                and self.playing.get(deck) == started and self.selection(pair) == pick):
+            self._publish_intro(deck, pair, started, pick)
+
+    def _publish_intro(self, deck, pair, started, pick):
+        desk = self.desk
         video, offset = pick
         desk.publish(video, desk.program["visual"])
-        now = time.monotonic()
-        desk.program["start"] = now - offset - position
-        self.live = (deck, pair, now, desk.program["number"])
+        desk.program["start"] = started - offset
+        self.live = (deck, pair, time.monotonic(), desk.program["number"])
         self.note = f"Deck {deck} 曲頭から再生　{video}"
 
     def leading(self):

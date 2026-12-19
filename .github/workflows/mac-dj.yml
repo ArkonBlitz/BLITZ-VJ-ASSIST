@@ -8,7 +8,7 @@ on:
         default: macos-26
         options: [macos-26, macos-15]
   push:
-    branches: [codex/mac-sender]
+    branches: [codex/mac-sender, codex/fix19-20261220]
 permissions:
   contents: read
 concurrency:

@@ -357,16 +357,22 @@
   }
   function channel(parent, changed, standby){
     let key, active, pending, activeKey, primed, primeId;
+    let reveal=true, pendingReady=false;
     function commit(next){
       const old=active;
       active=next;
       activeKey=next?key:null;
       pending=null;
+      pendingReady=false;
       changed(old,next);
     }
     function load(source,now,wait){
         return media(parent,source,now,entry=>{
-          if(entry===pending) commit(entry);
+          if(entry!==pending) return;
+          // A closed fader can still be part of the last visible composite.
+          // Let the next clip run behind it until the fader actually opens.
+          pendingReady=true;
+          if(reveal) commit(entry);
         },(entry,reason)=>{
           if(entry===primed){
             entry.close();
@@ -396,11 +402,16 @@
           primed=load({...source,play_id:0},0,()=>{});
         }
       },
-      set(id, source, now){
-        if(key===id) return;
+      set(id, source, now, allowReveal=true){
+        reveal=allowReveal;
+        if(key===id){
+          if(reveal && pending && pendingReady) commit(pending);
+          return;
+        }
         key=id;
         pending?.close();
         pending=null;
+        pendingReady=false;
         if(!source || !(source.video || source.remote)) return commit(null);
         if(primed && primed.remoteId===source.remote?.id){
           pending=primed;
@@ -505,7 +516,7 @@
         const src=sources[i+1];
         keys[i]=src?JSON.stringify(src):null;
         if(src && retire[i]){clearTimeout(retire[i]);retire[i]=null;}
-        if(!follow || src) ch.set(keys[i],src,data.now);
+        if(!follow || src) ch.set(keys[i],src,data.now,!follow || levels?.[i]>0);
         else ch.cancelLoad();
       });
       updating=false;

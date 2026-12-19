@@ -303,6 +303,45 @@ test("PLAY mix never reveals generator between loaded decks or while buffering",
   await show({number:number++});
   assert.equal(scene.style.opacity,"0");
 });
+test("first PLAY can start behind closed faders and opening reuses that player",async()=>{
+  const {show,screen,players}=runtime();
+  const send=level=>show({number:0},{
+    mix:{follow_play:true,levels:[0,level],sources:{2:{remote,play_id:1}}},
+    transition:{style:"cut",ms:250}
+  });
+  await send(0);
+  const p=players[0],scene=screen.children[0];
+  p.ready();
+  assert.ok(p.started);
+  p.emit(1);
+  assert.equal(scene.style.opacity,"0");
+  await send(1);
+  assert.equal(scene.style.opacity,"1");
+  assert.equal(players.length,1);
+  assert.ok(!p.destroyed);
+});
+test("PLAY keeps the visible clip when a replacement starts behind a closed fader",async()=>{
+  const {show,screen}=runtime();
+  const send=(video,level)=>show({number:1},{
+    mix:{follow_play:true,levels:[level,0],sources:video?{1:{video,play_id:video}}:{}},
+    transition:{style:"cut",ms:250}
+  });
+  await send("A.mp4",1);
+  const left=screen.children[0].children[0].children[0];
+  const a=left.children[0];
+  a.onplaying();
+  await send(null,0);
+  await send("B.mp4",0);
+  const b=left.children[1];
+  b.onplaying();
+  assert.equal(a.style.opacity,"1");
+  assert.ok(!a.removed);
+  assert.equal(b.style.opacity,"0");
+  await send("B.mp4",1);
+  assert.ok(a.removed);
+  assert.equal(b.style.opacity,"1");
+  assert.equal(left.children.length,2);
+});
 test("local clip playback starts only on release and cuts cleanly",async()=>{
   const {show,screen}=runtime();
   const standby={token:12,video:"test.mp4"};

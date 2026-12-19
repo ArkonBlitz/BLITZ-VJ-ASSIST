@@ -721,10 +721,6 @@ class EventEngine:
         """
         if first == second or first not in self.decks or second not in self.decks:
             return
-        for task in self._deck_settle_tasks.values():
-            task.cancel()
-        self._deck_settle_tasks.clear()
-
         self._apple_hint = None
         self._apple_reset_floor = time.monotonic()
         swap = {first: second, second: first}
@@ -734,6 +730,7 @@ class EventEngine:
 
         self._deck_fields = moved(self._deck_fields)
         self._deck_timing = moved(self._deck_timing)
+        self._deck_settle_tasks = moved(self._deck_settle_tasks)
         self._deck_track_source = moved(self._deck_track_source)
         self._deck_link_seen = {swap.get(deck, deck) for deck in self._deck_link_seen}
         self._deck_unknown = {swap.get(deck, deck) for deck in self._deck_unknown}
@@ -986,18 +983,19 @@ class EventEngine:
         old = self._deck_settle_tasks.pop(deck, None)
         if old:
             old.cancel()
-        self._deck_settle_tasks[deck] = asyncio.create_task(self._settle_deck(deck))
+        self._deck_settle_tasks[deck] = asyncio.create_task(self._settle_deck(state))
 
-    async def _settle_deck(self, deck: int) -> None:
+    async def _settle_deck(self, state: DeckState) -> None:
         try:
             await asyncio.sleep(self._settle_seconds)
-            await self._commit_deck_metadata(deck)
+            # The deck can be relabelled while its metadata is settling.
+            await self._commit_deck_metadata(state.deck)
         except asyncio.CancelledError:
             return
         finally:
             current = asyncio.current_task()
-            if self._deck_settle_tasks.get(deck) is current:
-                self._deck_settle_tasks.pop(deck, None)
+            if self._deck_settle_tasks.get(state.deck) is current:
+                self._deck_settle_tasks.pop(state.deck, None)
 
     async def _commit_deck_metadata(self, deck: int) -> None:
         fields = self._deck_fields[deck]
@@ -1412,6 +1410,22 @@ class EventEngine:
             self._apple_hint = None
             self._deck_reset_at.clear()
             self._deck_link_seen.clear()
+            if self.is_provider_connected(provider):
+                # File access may stay connected. Withdraw transport from both
+                # snapshots and live subscribers, retaining the known titles.
+                self._deck_moving.clear()
+                self._deck_started_at.clear()
+                self.audible_deck = None
+                for deck, state in self.decks.items():
+                    playing = state.playing
+                    self._reset_transport(deck, PlayState.CUED if state.track else PlayState.STOPPED)
+                    state.position = None
+                    if playing:
+                        await self._emit(
+                            "deck_play_stopped", source_timestamp=None, received_timestamp=received,
+                            deck=deck, track=state.track.snapshot() if state.track else None,
+                            position=None,
+                        )
         self._providers[provider] = _ProviderState(connected, degraded, version)
         self._select_provider()
         after = (self.connection_state, self.provider, self.rekordbox_version)

@@ -161,6 +161,7 @@ class Console:
         self.silence_enabled = True
         self.idle = False
         self.audio.on_sound = self.sound
+        self.audio.on_stop = self.input_stopped
         self.allow_clips = False
         self.syncroom = Syncroom()
         self.cues = Cues(self)
@@ -306,12 +307,22 @@ class Console:
             pass
         return ""
 
+    def input_stopped(self):
+        # Explicitly leaving audio capture returns control to the DJ feed.
+        # A device change or an unexpected disconnect must not unmute output.
+        self.cues.pending_intro = None
+        if self.idle and self.fader_mode == "play":
+            self.idle = False
+            self.cues.trigger()
+
     def sound(self, audible):
         if audible:
             self.idle = False
+            self.cues.resume_intro()
             self.cues.trigger()
         elif self.silence_enabled and not self.held:
             self.idle = True
+            self.cues.pending_intro = None
             self.cues.play_mix = None
             self.cues.live = None
             if self.program["video"] or self.program.get("remote"):
@@ -355,6 +366,7 @@ class Console:
             raise HTTPException(409, "HOLD またはDJの接続状態を確認してください。")
         if options.fader != self.fader_mode:
             self.idle = False
+            self.cues.pending_intro = None
             self.cues.manual_play = None
             self.cues.play_mix = None
             self.cues.note = ""
@@ -439,7 +451,7 @@ class Console:
                 self.cues.trigger()
         return results
 
-    def saved_items(self, pair, source=None, remove=None):
+    def saved_items(self, pair, source=None, remove=None, *, check_cooldown=True):
         results = []
         rows = self.library.saved_videos(pair,source,remove)
         for key, vid, caption, path, artist, title in self.pulse.merge(pair, rows):
@@ -448,7 +460,7 @@ class Console:
                 results.append(dict(key=key,remote=dict(id=vid,title=caption),
                                     disabled=not enabled or self.blacklist.is_blocked(vid)
                                     or (key is None and vid in self.pulse.blocked)
-                                    or self.youtube.output_rejected(vid)))
+                                    or (check_cooldown and self.youtube.output_rejected(vid))))
             else:
                 name = Path(path).relative_to(self.folder).as_posix() if Path(path).is_relative_to(self.folder) else ""
                 results.append(dict(key=key,video=name or Path(path).name,disabled=name not in self.videos))
@@ -503,6 +515,7 @@ class Console:
             self.fader_mode = "off"
         self.auto = False
         self.cues.live = None
+        self.cues.pending_intro = None
         self.cues.update()
         self.publish(command.video, command.visual)
         self.program.update(source)
@@ -847,6 +860,8 @@ def build(config, *, desktop=None):
 
     @app.post("/hold")
     async def hold(enabled: bool):
+        if enabled:
+            desk.cues.pending_intro = None
         desk.frozen_mix = desk.mix() if enabled else None
         desk.held = enabled
         desk.cues.trigger()
@@ -867,6 +882,7 @@ def build(config, *, desktop=None):
         desk.auto = enabled
         if not enabled:
             desk.cues.live = None
+            desk.cues.pending_intro = None
         desk.follow()
         return {}
 
@@ -893,6 +909,8 @@ def build(config, *, desktop=None):
         desk.silence_enabled = enabled
         if not enabled:
             desk.idle = False
+            desk.cues.pending_intro = None
+            desk.cues.trigger()
         return {}
 
     @app.post("/transition")

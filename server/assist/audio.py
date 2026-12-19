@@ -69,6 +69,7 @@ class Listener:
         self.revision = 0
         self.on_match = None
         self.on_sound = None
+        self.on_stop = None
         self.audible = False
         self.quiet = 0
         self.video_library = None
@@ -88,15 +89,20 @@ class Listener:
         if self.on_match:
             self.on_match()
 
-    def stop(self):
+    def _close_input(self):
         self.stop_event.set()
         self.audible = False
         self.quiet = 0
         self.device = self.error = ""
         self.reset()
 
+    def stop(self):
+        self._close_input()
+        if self.on_stop:
+            self.on_stop()
+
     def start(self, device):
-        self.stop()
+        self._close_input()
         loop = asyncio.get_running_loop()
         self.stop_event = event = threading.Event()
         self.device = device
@@ -105,7 +111,7 @@ class Listener:
             if event.is_set():
                 return
             if data is None:
-                self.stop()
+                self._close_input()
                 self.error = "入力を開けないか、切断されました。機器を確認して再開してください。"
             else:
                 self.feed(data)
