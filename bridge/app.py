@@ -258,13 +258,15 @@ def build_bridge_app(config: AppConfig, *, mock: bool = False, sender: bool = Fa
                     memory.apple_track_seen()
                     await engine.observe_apple_track(artist, title, source=source)
 
-                apple_access = AppleAccess(include_spotify=sender, resolve_spotify=sender and resolve_spotify)
+                # Allow local metadata on all Windows bridges. Only Sender's
+                # explicit title supplement may make public Spotify requests.
+                apple_access = AppleAccess(include_spotify=True, resolve_spotify=sender and resolve_spotify)
                 app.state.ctx.streaming = apple_access
                 apple_task = asyncio.create_task(apple_access.run(apple_detected))
                 if memory.auto_sides and settings.read_master_buttons and settings.read_apple_titles:
                     from bridge.apple_titles import StartupTitles
                     startup = StartupTitles(memory, engine, apple_access, settings.auto_left_deck,
-                                            continuous=sender)
+                                            continuous=True)
                     if sender:
                         from bridge.apple_titles import LocalTitles
                         startup.local = await asyncio.to_thread(LocalTitles, app.state.ctx.local_titles)
@@ -438,6 +440,8 @@ def build_bridge_app(config: AppConfig, *, mock: bool = False, sender: bool = Fa
             artist, title = await engine.place_named_track(deck, body.artist, body.title)
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
+        if deck in (1, 2) and (reader := getattr(app.state.ctx, "title_reader", None)):
+            reader.pin(deck, artist, title)
         return {"ok": True, "deck": deck, "artist": artist, "title": title}
 
     @app.post("/api/decks/place_waiting/{deck}")
@@ -454,6 +458,8 @@ def build_bridge_app(config: AppConfig, *, mock: bool = False, sender: bool = Fa
             artist, title = await engine.place_waiting_track(deck)
         except ValueError as error:
             raise HTTPException(409, str(error)) from error
+        if deck in (1, 2) and (reader := getattr(app.state.ctx, "title_reader", None)):
+            reader.pin(deck, artist, title)
         return {"ok": True, "deck": deck, "artist": artist, "title": title}
 
     @app.get("/api/process")

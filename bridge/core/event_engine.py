@@ -643,6 +643,7 @@ class EventEngine:
                 value,
                 source_timestamp=source_timestamp,
                 received_timestamp=received_timestamp,
+                from_display=why == "Deck display",
             )
 
     def _only_nameless_visible_deck(self) -> int | None:
@@ -721,10 +722,6 @@ class EventEngine:
         """
         if first == second or first not in self.decks or second not in self.decks:
             return
-        for task in self._deck_settle_tasks.values():
-            task.cancel()
-        self._deck_settle_tasks.clear()
-
         self._apple_hint = None
         self._apple_reset_floor = time.monotonic()
         swap = {first: second, second: first}
@@ -734,6 +731,7 @@ class EventEngine:
 
         self._deck_fields = moved(self._deck_fields)
         self._deck_timing = moved(self._deck_timing)
+        self._deck_settle_tasks = moved(self._deck_settle_tasks)
         self._deck_track_source = moved(self._deck_track_source)
         self._deck_link_seen = {swap.get(deck, deck) for deck in self._deck_link_seen}
         self._deck_unknown = {swap.get(deck, deck) for deck in self._deck_unknown}
@@ -972,6 +970,7 @@ class EventEngine:
         *,
         source_timestamp: float | None = None,
         received_timestamp: float | None = None,
+        from_display: bool = False,
     ) -> None:
         if deck not in self.decks or field not in self._deck_fields[deck]:
             return
@@ -986,20 +985,21 @@ class EventEngine:
         old = self._deck_settle_tasks.pop(deck, None)
         if old:
             old.cancel()
-        self._deck_settle_tasks[deck] = asyncio.create_task(self._settle_deck(deck))
+        self._deck_settle_tasks[deck] = asyncio.create_task(self._settle_deck(state, from_display))
 
-    async def _settle_deck(self, deck: int) -> None:
+    async def _settle_deck(self, state: DeckState, from_display: bool) -> None:
         try:
             await asyncio.sleep(self._settle_seconds)
-            await self._commit_deck_metadata(deck)
+            # The deck can be relabelled while its metadata is settling.
+            await self._commit_deck_metadata(state.deck, from_display)
         except asyncio.CancelledError:
             return
         finally:
             current = asyncio.current_task()
-            if self._deck_settle_tasks.get(deck) is current:
-                self._deck_settle_tasks.pop(deck, None)
+            if self._deck_settle_tasks.get(state.deck) is current:
+                self._deck_settle_tasks.pop(state.deck, None)
 
-    async def _commit_deck_metadata(self, deck: int) -> None:
+    async def _commit_deck_metadata(self, deck: int, from_display: bool) -> None:
         fields = self._deck_fields[deck]
         previous = self.decks[deck].track
         source, received = self._deck_timing.get(deck, (None, time.time()))
@@ -1008,6 +1008,8 @@ class EventEngine:
             if previous is not None:
                 self.decks[deck].track = None
                 self._reset_transport(deck, PlayState.STOPPED)
+                await self._emit("deck_track_cleared", source_timestamp=source,
+                                 received_timestamp=received, deck=deck)
             await self._infer_tempo_master(source, received)
             return
         # Title is the only field that must exist. Artist may legitimately be empty.
@@ -1023,7 +1025,15 @@ class EventEngine:
         changed = previous is None or previous.key != current.key
         self.decks[deck].track = current
         if changed:
-            self._reset_transport(deck, PlayState.CUED)
+            # Header confirmation can arrive after PLAY. Keep a recent
+            # measured position for the next sample, never send PLAY from OCR.
+            if (from_display and deck in self._deck_link_seen and self._deck_moving.get(deck)
+                    and self._movement_streak.get(deck, 0) >= self._play_start_samples
+                    and time.monotonic() - self._last_progress_at.get(deck, float("-inf")) < self._play_stop_seconds):
+                self.decks[deck].playing = False
+                self.decks[deck].play_state = PlayState.CUED
+            else:
+                self._reset_transport(deck, PlayState.CUED)
             event = await self._emit(
                 "deck_track_loaded",
                 source_timestamp=source,
@@ -1094,6 +1104,10 @@ class EventEngine:
         now = time.monotonic()
         progressing = self._position_epsilon <= delta <= self._position_max_step
         if progressing:
+            if (not state.playing and deck in self._last_progress_at
+                    and now - self._last_progress_at[deck] >= self._play_stop_seconds):
+                self._movement_streak[deck] = 0
+                self._deck_moving[deck] = False
             self._movement_streak[deck] = self._movement_streak.get(deck, 0) + 1
             self._last_progress_at[deck] = now
             if self._movement_streak[deck] >= self._play_start_samples and not self._deck_moving.get(deck):
@@ -1316,9 +1330,13 @@ class EventEngine:
             self._deck_fields[deck] = {
                 "artist": "", "title": "", "album": "", "track_id": ""
             }
+            previous_track = self.decks[deck].track
             self.decks[deck].track = None
             self._last_master_track_key = None
             self._reset_transport(deck, PlayState.STOPPED)
+            if previous_track is not None:
+                await self._emit("deck_track_cleared", source_timestamp=source_timestamp,
+                                 received_timestamp=received, deck=deck)
 
         self.tempo_master_deck = deck
         if deck is None:
@@ -1412,6 +1430,22 @@ class EventEngine:
             self._apple_hint = None
             self._deck_reset_at.clear()
             self._deck_link_seen.clear()
+            if self.is_provider_connected(provider):
+                # File access may stay connected. Withdraw transport from both
+                # snapshots and live subscribers, retaining the known titles.
+                self._deck_moving.clear()
+                self._deck_started_at.clear()
+                self.audible_deck = None
+                for deck, state in self.decks.items():
+                    playing = state.playing
+                    self._reset_transport(deck, PlayState.CUED if state.track else PlayState.STOPPED)
+                    state.position = None
+                    if playing:
+                        await self._emit(
+                            "deck_play_stopped", source_timestamp=None, received_timestamp=received,
+                            deck=deck, track=state.track.snapshot() if state.track else None,
+                            position=None,
+                        )
         self._providers[provider] = _ProviderState(connected, degraded, version)
         self._select_provider()
         after = (self.connection_state, self.provider, self.rekordbox_version)

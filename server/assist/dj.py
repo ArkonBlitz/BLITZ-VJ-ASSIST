@@ -124,17 +124,23 @@ async def stop_faders(task):
         await asyncio.gather(task, return_exceptions=True)
 
 
+async def bridge_packets(source):
+    """Keep unplaced titles through transport updates for this connection only."""
+    packets = CuePackets()
+    async for raw in source:
+        packet = packets.convert(json.loads(raw))
+        if packet:
+            yield packet
+
+
 async def forward(peer, send, *, bridge_events=None, transport=None):
     """Reconnect to Bridge on each pairing to obtain a fresh snapshot."""
     async def session():
         async with websockets.connect(LOCAL, open_timeout=3, close_timeout=1,
                                       ping_interval=5, ping_timeout=5) as source:
             print("Bridge接続中。曲情報とフェーダー値を送信しています。終了は Ctrl+C", flush=True)
-            packets = CuePackets()
-            async for raw in source:
-                packet = packets.convert(json.loads(raw))
-                if packet:
-                    await send(packet)
+            async for packet in bridge_packets(source):
+                await send(packet)
 
     async def events():
         waiting = False
@@ -213,10 +219,11 @@ async def stream(host, key, callback):
             await socket.send(proof(key, challenge))
         monitor = None if host else asyncio.create_task(faders(local))
         try:
-            async for raw in socket:
-                event = json.loads(raw)
-                packet = event if host else compact(event)
-                if packet:
+            if host:
+                async for raw in socket:
+                    callback(json.loads(raw))
+            else:
+                async for packet in bridge_packets(socket):
                     callback(packet)
         finally:
             await stop_faders(monitor)
@@ -237,12 +244,8 @@ async def serve(host, key):
                 return
             async with websockets.connect(LOCAL, open_timeout=3, close_timeout=1) as source:
                 monitor = asyncio.create_task(faders(send))
-                previous = None
-                async for raw in source:
-                    packet = compact(json.loads(raw))
-                    if packet and (packet["type"] != "prepare" or packet != previous):
-                        await send(packet)
-                        previous = packet
+                async for packet in bridge_packets(source):
+                    await send(packet)
                     if peer.closed:
                         break
         except (OSError, asyncio.TimeoutError, websockets.WebSocketException):

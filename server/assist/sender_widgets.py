@@ -151,7 +151,7 @@ class Deck:
         track = row.get("track") or {}
         title, artist = track.get("title"), track.get("artist")
         if unresolved:
-            title, artist = "Spotify 読取保留", "「曲を指定」から確認してください"
+            title, artist = "配信曲 読取保留", "「曲を指定」から確認してください"
         state = (title, artist, master, row.get("playing"), unresolved)
         if self.last != state:
             self.last = state

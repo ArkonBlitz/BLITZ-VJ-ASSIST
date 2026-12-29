@@ -469,6 +469,7 @@ MESSAGES = {
     "送信を停止しました": ("Sending stopped", "전송을 중지했습니다"),
     "接続できません。rekordboxと通信を確認してください（": ("Check rekordbox and your connection (", "rekordbox와 연결을 확인하세요("),
     "Spotify 読取保留": ("Spotify title pending", "Spotify 읽기 보류"),
+    "配信曲 読取保留": ("Streaming title pending", "스트리밍 곡 읽기 보류"),
     "「曲を指定」から確認してください": ("Check via Set track", "‘곡 지정’에서 확인하세요"),
     "ロード待ち": ("Waiting for load", "로드 대기"),
     "Bridge接続中。曲情報とフェーダー値を送信しています。終了は Ctrl+C": ("Bridge connected. Sending track and fader data. Ctrl+C to exit.", "Bridge 연결됨. 곡과 페이더 정보 전송 중. Ctrl+C로 종료"),

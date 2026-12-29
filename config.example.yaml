@@ -5,6 +5,8 @@ bridge:
   host: 127.0.0.1
   port: 8766
   provider: direct_memory
+  expected_rekordbox_version: "7.2.18"
+  auto_left_deck: 1
   read_master_buttons: true
   read_apple_titles: true
 rekordbox:

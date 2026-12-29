@@ -348,13 +348,24 @@ def load_config(path: Path | None = None) -> AppConfig:
     with open(target, "r", encoding="utf-8") as fh:
         raw = yaml.safe_load(fh) or {}
 
+    bridge_settings = raw.get("bridge") or {}
+    bridge = _build(BridgeConfig, bridge_settings)
+    # Older VJ ASSIST templates enabled both readers but omitted the left
+    # label. Respect an explicit 0 (off), a reversed layout and all opt-outs.
+    if bridge.read_master_buttons and bridge.read_apple_titles:
+        if "auto_left_deck" not in bridge_settings:
+            bridge.auto_left_deck = 1
+        if "expected_rekordbox_version" not in bridge_settings:
+            # Same compatibility checks as the standalone Sender.
+            bridge.expected_rekordbox_version = "7.2.18"
+
     return AppConfig(
         server=_build(ServerConfig, raw.get("server")),
         rekordbox=_build(RekordboxConfig, raw.get("rekordbox")),
         recognition=_build(RecognitionConfig, raw.get("recognition")),
         track_detection=_build(TrackDetectionConfig, raw.get("track_detection")),
         realtime=_build(RealtimeConfig, raw.get("realtime")),
-        bridge=_build(BridgeConfig, raw.get("bridge")),
+        bridge=bridge,
         youtube=_build(YoutubeConfig, raw.get("youtube")),
         local_video=_build(LocalVideoConfig, raw.get("local_video")),
         video=_build(VideoConfig, raw.get("video")),

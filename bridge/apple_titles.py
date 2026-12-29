@@ -42,11 +42,12 @@ def identify(title, artist, tracks, clipped=False):
 def make_ocr():
     from winrt.windows.media.ocr import OcrEngine
     from winrt.windows.globalization import Language
-    return OcrEngine.try_create_from_language(Language("ja"))
+    return (OcrEngine.try_create_from_language(Language("ja"))
+            or OcrEngine.try_create_from_user_profile_languages())
 
 
 def display_pair(title, artist, other_title, other_artist):
-    """Accept only consistent visible labels from two scales of a Spotify header."""
+    """Accept only consistent, complete labels from two scales of a streaming header."""
     def field(value):
         value = unicodedata.normalize("NFKC", value).strip()
         flat = "".join(value.split())
@@ -479,25 +480,25 @@ async def read_headers(pid, master, sides, tracks, spotify=None, local=None, cac
             small = await _text(ocr, title, 2 if scale < 1.6 else 3)
             other = await _text(ocr, artist, 3)
             hits = {hit for t in (small,title_text) for a in (artist_text,other)
-                    if (hit := stream_match(t,a,catalog))}
+                    if (hit := identify(t, a, catalog, clipped) or stream_match(t,a,catalog))}
             if len(hits)==1:
                 result = hits.pop()
-            elif not hits and green:
-                # A Spotify row may have no usable database labels. First try
-                # readable collection records, then verify both visible fields.
+            elif not hits:
+                # Two recent public IDs can refer to previews or the other
+                # deck. Never let that list veto a fully legible header.
                 local_hits = set()
-                if local is not None:
+                if green and local is not None:
                     local_hits = {hit for t in (small,title_text) for a in (artist_text,other)
                                   if a and (hit := local.match(t,a,clipped))}
                 if len(local_hits)==1:
                     result = local_hits.pop()
-                elif not local_hits and supplement:
+                elif not local_hits and not clipped:
+                    result = display_pair(title_text,artist_text,small,other)
+                if not result and not local_hits and supplement:
                     readings = [(await _smooth_text(ocr, title, factor),
                                  await _smooth_text(ocr, artist, factor)) for factor in (2, 3)]
                     titles = [lookup.title(key) for key in candidates[:2]]
                     result = spotify_pair(readings, titles, clipped, contrast=(title_text, small))
-                elif not local_hits and not clipped:
-                    result = display_pair(title_text,artist_text,small,other)
         if result and opaque_metadata(*result):
             result = None
         if cache is not None:
@@ -589,6 +590,8 @@ class StartupTitles:
 
     def pin(self, number, artist, title):
         """Keep a correction until the visible header changes, even at cue zero."""
+        if self.session is None and self.provider._state is not None:
+            self.session = self.provider._state.pid
         self.manual[number] = (artist, title, self.engine._deck_reset_at.get(number))
         side = next(s for s, deck in self.order.items() if deck == number)
         self.manual_headers[number] = self.cache[side][0][:4] if side in self.cache else None
@@ -627,6 +630,10 @@ class StartupTitles:
         engine = self.engine
         now = asyncio.get_running_loop().time()
         targets = {}
+        # An opted-in continuous streaming reader can verify the badge
+        # and both fields even without a local file index. A startup-only
+        # Apple catalog cannot safely replace a playing deck's identity.
+        check_playing = self.local is not None or getattr(self.collection, "include_spotify", False)
         for side, number in self.order.items():
             block = next((b for b, n in pairs if n == number), None)
             # A locked, visible two-deck layout identifies each title column
@@ -635,7 +642,9 @@ class StartupTitles:
             if not self.continuous and (block is None or number not in engine._deck_link_seen or block in self.done):
                 continue
             if self.continuous and (number not in engine.decks or
-                    (engine.decks[number].playing and self.local is None)):
+                    (engine.decks[number].playing and not check_playing)):
+                continue
+            if number in engine._deck_settle_tasks:
                 continue
             if number in self.manual:
                 track = engine.decks[number].track
@@ -645,8 +654,7 @@ class StartupTitles:
             if not self.continuous and (engine.decks[number].track or now >= self.deadlines.setdefault(block, now + 60)):
                 self.done.add(block)
                 continue
-            if number not in engine._deck_settle_tasks:
-                targets[side] = (block, engine._deck_reset_at.get(number), engine.decks[number].track)
+            targets[side] = (block, engine._deck_reset_at.get(number), engine.decks[number].track)
         if not targets:
             self.previous.clear()
             self.needs_input.clear()
@@ -675,14 +683,14 @@ class StartupTitles:
             if not row or self.manual_headers.get(number) == row[0][:4]:
                 matches.pop(side, None)
         self.needs_input = {self.order[side] for side,(signature,match,stable,_) in self.cache.items()
-                            if side in targets and stable and signature[3] and match is None
+                            if side in targets and stable and signature[2] and match is None
                             and self.order[side] not in self.manual}
         previous, self.previous = self.previous, {}
         for side, match in matches.items():
             number = self.order[side]
             block, reset, original = targets[side]
             if (engine.decks[number].track is not original or number in engine._deck_settle_tasks
-                    or (self.continuous and engine.decks[number].playing and self.local is None)
+                    or (self.continuous and engine.decks[number].playing and not check_playing)
                     or (original and (original.artist,original.title)==match)
                     or reset != engine._deck_reset_at.get(number)
                     or ctx != self.context()):

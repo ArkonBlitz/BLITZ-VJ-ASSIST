@@ -129,7 +129,9 @@ class Cues:
             tracks = [dict(deck=d, artist=a, title=t, playing=d in source.playing,
                            master=d==source.master, assigned=d in source.assigned, dj=n)
                       for d,(a,t) in sorted(source.loaded.items())]
-            waiting = dict(artist=source.waiting[0],title=source.waiting[1]) if source.waiting else None
+            waiting = None
+            if source.waiting and source.waiting not in source.loaded.values():
+                waiting = dict(artist=source.waiting[0], title=source.waiting[1])
             rows.append(dict(dj=n, live=n==self.on_air, waiting=waiting, connected=bool(self.room.seats[n-1].active),
                              tracks=tracks, midi=source.faders.get("status")))
         return rows
@@ -497,6 +499,8 @@ class Cues:
                 self.loaded.pop(deck, None)
                 if kind == "deck_track_loaded" and (pair := identity(event.get("track"))):
                     self.loaded[deck] = pair
+                    if pair == self.waiting:
+                        self.waiting = None
             if self.live and self.live[0] == deck and kind in (
                     "deck_track_loaded", "deck_track_cleared", "deck_play_stopped"):
                 self.live = None

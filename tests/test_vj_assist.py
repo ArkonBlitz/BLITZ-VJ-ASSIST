@@ -347,6 +347,60 @@ class AssistTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(compact(dict(type="deck_track_loaded",deck=1,
                                       track={"title":"$A7 is a song"}))["track"]["title"],"$A7 is a song")
 
+    async def test_direct_and_vpn_streams_keep_unplaced_hint_until_load(self):
+        from contextlib import asynccontextmanager
+        from server.assist import dj
+
+        track = dict(artist="Band", title="Stream")
+        events = [
+            dict(type="apple_track_detected", track=track, prepared_track=None),
+            dict(type="tempo_master_changed", deck=1, prepared_track=None),
+            dict(type="tick", prepared_track=None),
+            dict(type="deck_track_loaded", deck=2, track=track, prepared_track=None),
+        ]
+
+        async def bridge(ws):
+            for event in events:
+                await ws.send(json.dumps(event))
+
+        # Exercise both ends of the VPN relay on an ephemeral loopback port.
+        listen = websockets.serve
+        relay_port = asyncio.get_running_loop().create_future()
+
+        @asynccontextmanager
+        async def loopback(handler, host, port, **kwargs):
+            async with listen(handler, "127.0.0.1", 0, **kwargs) as server:
+                relay_port.set_result(server.sockets[0].getsockname()[1])
+                yield server
+
+        async with listen(bridge, "127.0.0.1", 0) as server:
+            url = f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+            direct, relay = [], []
+            with patch.object(dj, "LOCAL", url), patch.object(dj, "MidiInput") as midi:
+                midi.return_value.packet.return_value = dict(type="faders")
+                await asyncio.wait_for(dj.stream("", "", direct.append), 3)
+                with patch.object(websockets, "serve", loopback), patch("builtins.print"):
+                    task = asyncio.create_task(dj.serve("127.0.0.1", "test"))
+                    try:
+                        port = await asyncio.wait_for(relay_port, 2)
+                        with patch.object(dj, "PORT", port):
+                            await asyncio.wait_for(dj.stream("127.0.0.1", "test", relay.append), 3)
+                    finally:
+                        task.cancel()
+                        await asyncio.gather(task, return_exceptions=True)
+        relay = [p for p in relay if p["type"] != "faders"]
+        self.assertEqual([p for p in direct if p["type"] != "faders"], relay)
+        cues = self.console.cues
+        for packet in relay[:-1]:
+            cues.event(packet)
+        self.assertEqual(cues.master, 1)
+        self.assertEqual(cues.waiting, ("Band", "Stream"))
+        self.assertFalse(cues.loaded or cues.playing)
+        cues.event(relay[-1])
+        self.assertIsNone(cues.waiting)
+        self.assertEqual(cues.loaded, {2: ("Band", "Stream")})
+        await asyncio.gather(*cues.jobs.values())
+
     async def test_stream_hint_survives_ticks_and_never_assigns_a_deck(self):
         from server.assist.dj import CuePackets
         from server.assist.room import clean_event

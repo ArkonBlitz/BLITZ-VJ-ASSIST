@@ -8,6 +8,8 @@ VJ ASSIST runs independently of [BLITZ PULSE](https://github.com/ArkonBlitz/BLIT
 
 ## Downloads
 
+**[Windows prerelease v0.6.0-windows.1](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/tag/v0.6.0-windows.1)** includes the Apple Music and Spotify LOAD fixes. Update **both DJ Sender and the VJ app** from this prerelease, then [check the deck labels](#windows-dj). The VJ ZIP also includes [AutoDeck](#dj-and-vj-on-one-computer) for local tracks. The table below links to the stable release.
+
 | Role | Windows x64 | Mac · Apple Silicon | Mac · Intel |
 | --- | --- | --- | --- |
 | VJ | [VJ ASSIST](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-Windows.zip) | [VJ ASSIST (beta)](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-macOS-AppleSilicon.zip) | [VJ ASSIST (beta)](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-macOS-Intel.zip) |
@@ -69,6 +71,10 @@ The experimental relay uses [Cloudflare Quick Tunnels](https://developers.cloudf
 **What the VJ receives** — Track titles and artists, including previews and uncertain matches, plus available playback data and MIDI values, even on standby. Screen matching runs on the DJ computer. Sender doesn't send screen images, audio files, file paths or collection XML to the VJ.
 
 ### Windows DJ
+
+For Apple Music and Spotify in the Windows prerelease, enable **Auto match** in Sender. Keep MASTER, track titles and artists visible in rekordbox's side-by-side two-deck view. Load different tracks and compare both deck labels with the same DJ slot on the VJ console. Sender checks the visible fields repeatedly even if the collection or Spotify lookup is delayed.
+
+**LOAD** confirms the track. **PLAY** requires movement in the playback position. If **Streaming title pending** persists, widen the deck view or use **Set track** before playback. The rekordbox 6 and XML-only modes support local tracks only.
 
 Spotify title lookup is on by default for supported streaming setups. It sends public candidate track IDs to Spotify. You can disable it in **Settings** before connecting. Playback detection targets rekordbox 7.2.18 and 7.3.0. PLAY is inferred from position changes. Reading MASTER and position may require administrator privileges. Experimental support for rekordbox 6 covers local track loads only. Streaming and PLAY auto mix are unavailable on that version.
 

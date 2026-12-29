@@ -52,6 +52,39 @@ class EventEngineTests(unittest.IsolatedAsyncioTestCase):
         await self._load(1, "ClariS", "コネクト", "BIRTHDAY")
         self.assertFalse(any(e["type"] == "deck_track_loaded" for e in self._events()))
 
+    async def test_pending_load_follows_swapped_labels_without_losing_other_decks(self):
+        await self._load(1, "Band", "Old")
+        self._events()
+        for number in (1, 2, 3):
+            await self.engine.place_named_track(number, "Band", f"New {number}")
+        await self.engine.swap_deck_labels(1, 2)
+        await self.engine.flush_settles()
+        await self.engine.place_named_track(2, "Band", "New 1")
+        await self.engine.flush_settles()
+        loads = [(e["deck"], e["track"]["title"]) for e in self._events()
+                 if e["type"] == "deck_track_loaded"]
+        self.assertCountEqual(loads, [(2, "New 1"), (1, "New 2"), (3, "New 3")])
+        self.assertFalse(self.engine._deck_settle_tasks)
+
+    async def test_transport_disconnect_with_file_access_withdraws_play(self):
+        await self.engine.set_provider_connected("file_access", True, degraded=True)
+        await self.engine.set_provider_connected("direct_memory", True, degraded=True)
+        await self._load(1, "Band", "One")
+        await self.engine.observe_tempo_master(1)
+        await self._start_playing(1)
+        self.assertTrue(self.engine.decks[1].playing)
+        self._events()
+        await self.engine.set_provider_connected("direct_memory", False)
+        self.assertEqual(self.engine.provider, "file_access")
+        deck = self.engine.snapshot()["decks"]["1"]
+        self.assertFalse(deck["playing"])
+        self.assertIsNone(deck["position"])
+        self.assertEqual(deck["track"]["title"], "One")
+        self.assertEqual([e["deck"] for e in self._events() if e["type"] == "deck_play_stopped"], [1])
+        await self.engine.set_provider_connected("direct_memory", True, degraded=True)
+        await self.engine.observe_deck_position(1, .06)
+        self.assertFalse(self.engine.decks[1].playing)
+
     async def test_withdrawn_startup_identity_does_not_block_real_deck_load(self):
         await self.engine.set_provider_connected("file_access", True, degraded=True)
         await self.engine.set_provider_connected("direct_memory", True, degraded=True)

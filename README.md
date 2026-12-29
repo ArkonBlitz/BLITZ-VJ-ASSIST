@@ -10,7 +10,9 @@
 
 ## ダウンロード
 
-**Windows 1台でDDJ-FLX4のPLAYに合わせて映像を出すには、[AutoDeckの手順](#自分でdjとvjを兼ねる)をご覧ください。** 配布ZIPに `Start-VDJ.bat` がない場合は、[mainのソースZIP](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/archive/refs/heads/main.zip) から試せます。
+**[Windows プレリリース v0.6.0-windows.1](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/tag/v0.6.0-windows.1)**　Apple Music・SpotifyのLOAD修正を試す場合は、同じプレリリースから **DJ Sender と VJ本体の両方** を更新してください。[配信曲の確認手順](#windowsでdjとして参加する) を掲載しています。1台でローカル曲を使う方は、プレリリースのVJ用ZIPにある [AutoDeck](#自分でdjとvjを兼ねる) を使えます。
+
+下の表は正式版のダウンロード先です。
 
 | 担当 | Windows x64 | Mac · Apple Silicon | Mac · Intel |
 | --- | --- | --- | --- |
@@ -78,6 +80,10 @@ VRChatで使うときは、OBSから配信先に送って、その**視聴用URL
 [Quick Tunnels](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) を使う試験用の接続です。公開されるのは中継用の入口だけです。招待を終了するかVJ ASSISTを再起動すると、以前のコードは使えません。
 
 ### WindowsでDJとして参加する
+
+**プレリリースでApple Music・Spotifyを使う場合**　DJ側で「曲名を自動照合」をONにし、rekordboxの左右2デッキでMASTER・曲名・アーティストを表示します。左右に別々の曲をロードし、SenderとVJの同じDJ枠でデッキ番号と曲名を確認してください。コレクションへの反映やSpotifyの曲名補完が遅れたときも、表示を複数回照合します。
+
+曲名が確定した段階は **LOAD** です。再生位置の進行を確認して **PLAY** に切り替わります。「配信曲 読取保留」が続く場合は曲名欄を広げ、必要なら再生前に「曲を指定」で補正できます。rekordbox 6とXML専用モードはローカル曲のみ対応します。
 
 1. **DJ用ZIP**を展開し、rekordboxを左右2デッキ表示にしてから `BLITZ-VJ-ASSIST-DJ-Sender.exe` を開きます。DJ用ZIPにはPythonとBridgeが入っています。
 2. 初回ガイドで招待コードを貼り付け、送信内容を確認して「接続して送信」を押します。「スキップ」した場合も通常画面から接続できます。

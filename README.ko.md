@@ -8,6 +8,8 @@ VJ ASSIST는 [BLITZ PULSE](https://github.com/ArkonBlitz/BLITZ_PULSE)에서 독�
 
 ## 다운로드
 
+**[Windows 사전 릴리스 v0.6.0-windows.1](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/tag/v0.6.0-windows.1)**에 Apple Music과 Spotify의 곡 로드 오류 수정이 포함되어 있습니다. 같은 사전 릴리스에서 **DJ Sender와 VJ 본체를 모두 업데이트**하고 [덱 표시를 확인하세요](#windows에서-참여할-때). VJ용 ZIP에는 로컬 곡용 [AutoDeck](#한-대로-dj와-vj-겸임)도 포함되어 있습니다. 아래 표는 정식 버전 다운로드 링크입니다.
+
 | 역할 | Windows x64 | Mac · Apple Silicon | Mac · Intel |
 | --- | --- | --- | --- |
 | VJ | [VJ ASSIST](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-Windows.zip) | [VJ ASSIST (시험판)](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-macOS-AppleSilicon.zip) | [VJ ASSIST (시험판)](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-macOS-Intel.zip) |
@@ -69,6 +71,10 @@ VRChat에서는 OBS로 송출한 뒤 스트리밍 서비스의 **시청용 URL**
 **VJ에게 공유되는 정보** — 대기 중에도 미리 듣는 곡과 미확정 후보의 곡명·아티스트명, 지원되는 재생 정보와 MIDI 값이 전달됩니다. 화면 매칭은 DJ 컴퓨터 안에서 처리합니다. 화면 이미지, 음원 파일, 파일 경로, 컬렉션 XML은 VJ에게 보내지 않습니다.
 
 ### Windows에서 참여할 때
+
+Windows 사전 릴리스에서 Apple Music과 Spotify를 사용하려면 Sender의 **자동 매칭**을 켜세요. rekordbox에서 좌우 2덱의 MASTER, 곡명, 아티스트가 보이도록 합니다. 서로 다른 곡을 불러온 뒤 Sender와 VJ 화면의 같은 DJ 슬롯에서 양쪽 덱의 곡명을 비교하세요. 컬렉션 반영이나 Spotify 곡명 조회가 늦어져도 화면 표시를 여러 번 확인합니다.
+
+곡이 확인되면 **LOAD**로 표시되고 재생 위치가 움직이면 **PLAY**로 바뀝니다. **스트리밍 곡 읽기 보류**가 계속되면 곡명 표시 영역을 넓히거나 재생 전에 **곡 지정**으로 수정하세요. rekordbox 6과 XML 전용 모드는 로컬 곡만 지원합니다.
 
 스트리밍을 지원하는 환경에서는 Spotify 곡명 보완이 기본으로 켜져 있습니다. 이 기능은 후보 곡의 공개 트랙 ID를 Spotify에 전송합니다. 연결 전 **설정**에서 끌 수 있습니다. 재생 정보 감지는 rekordbox 7.2.18과 7.3.0을 대상으로 합니다. PLAY 상태는 재생 위치 변화로 추정하며 MASTER와 재생 위치를 읽으려면 관리자 권한이 필요할 수 있습니다. rekordbox 6은 로컬 곡 불러오기만 시험 지원합니다. 스트리밍과 PLAY 자동 믹스는 지원하지 않습니다.
 
