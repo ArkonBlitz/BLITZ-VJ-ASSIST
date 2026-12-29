@@ -2,10 +2,19 @@
 
 DJはSYNCROOMへ音を送り、VJはその音を聴きながら映像を選びます。受信音だけで動きます。曲頭に備えたい場合は、DJ側のBridgeから選曲と再生の通知を受け取れます。画面共有は不要です。
 
-## 初回の準備
+## Windows 1台でDDJ-FLX4のPLAYと縦フェーダーを使う
+
+rekordboxでローカル曲を使う場合は `Start-VDJ.bat` でAutoDeckを起動できます。ソース版は最初に `setup.bat` を実行してください。配布ZIPにこの起動ファイルがない場合は [mainのソース版](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST#自分でdjとvjを兼ねる) を使えます。通常のVJ ASSISTが動いている場合は先に終了します。DJ Sender・招待コード・Bridgeの別起動は不要です。
+
+1. rekordboxの左右2デッキを表示したままにして、MIXERの「縦フェーダー」で左右を一度ずつ動かします。
+2. DJ LOADで曲名と登録先を確認します。VJ DB、参照が有効ならBLITZ PULSEの順に探し、曲名・アーティストが完全一致する映像が1本のときに自動で割り当てます。部分一致や複数候補は手動で選択します。
+3. 「PLAY 待ち」の側のFLX4本体のPLAYを押し、「PLAY 受信済み」を確認します。ローカル動画とYouTube動画はループし、再度押しても頭に戻りません。曲を入れ替えるとその側だけ次のPLAYを待ちます。
+4. 左の縦フェーダーでDECK 1、右でDECK 2の映像を調整します。OBSのブラウザソースは `http://127.0.0.1:8770/output` です。「ロード確認中」の側は前曲の映像を出しません。
+
+## 通常起動の準備
 
 1. **EXE版**は [VJ用ZIP](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-Windows.zip) を「すべて展開」し、`BLITZ-VJ-ASSIST.exe` を起動します。Pythonの準備は不要です。ソース版は初回だけ `setup.bat` を実行し、`start_assist.bat` で起動します。
-2. 黒いウィンドウは開いたままにしてください。EXE版では保存先が `%LOCALAPPDATA%\BLITZ VJ ASSIST` になります。1台接続には同梱の `Start-Bridge.bat`、独自のMIDI設定には `Setup-MIDI.bat` を使います。
+2. 黒いウィンドウは開いたままにしてください。EXE版では保存先が `%LOCALAPPDATA%\BLITZ VJ ASSIST` になります。通常起動での1台接続には同梱の `Start-Bridge.bat`、独自のMIDI設定には `Setup-MIDI.bat` を使います。
 3. [操作画面](http://127.0.0.1:8770/) の「音源・映像設定」を開きます。外部動画を手動選択する場合は音源・動画登録を省略できます。音声照合も使う場合はまず手持ちの数曲だけ入れたフォルダで「指紋を追加・更新」を試してください。MP3、FLAC、WAV、M4A、AAC、OGG、AIFF、Opusなどを対象に、サブフォルダも読み取ります。曲名とアーティストにはタグを優先し、曲名タグがないときは `アーティスト - 曲名` のファイル名を利用できます。
 4. ローカル動画のフォルダを選び「映像一覧を更新」を押します。無音で再生します。再生できる形式はブラウザやOBSの環境によって異なります。最初にWebMなどで試してください。
 5. SYNCROOMでDJと同じルームに入り、操作画面の「AUDIO IN」で **Yamaha SYNCROOM Driver** を選び「受信開始」を押します。メーターが動くか確認します。入力一覧にない場合は、Windows版のドライバーを確認して更新ボタンを押してください。選んだ入力を開けない場合、別のマイクやPC全体の音には切り替えません。
@@ -30,7 +39,7 @@ FlexASIOは配布ZIPに含まれません。既にステレオで届く環境で
 
 **MacのDJを招待するとき**　[Mac版Sender](DJ_Mac.txt) も同じ招待コード方式です。macOS 14以降では画面収録を許可すると、左右2デッキの表示からApple Music・Spotifyの曲名とアーティストを読み取ります。画面照合をOFFにした場合は手動指定が可能です。PLAY・MASTERが届かないため、VJ側は手動で映像を出すか、両デッキに映像を割り当てて「縦フェーダー」などで操作してください。以下のPLAY連動はWindowsのDJ向けです。
 
-1. DJのPCでrekordboxを起動します。配布用のWindows版 BLITZ-VJ-ASSIST-DJ-Sender.exe にはPythonとBridgeを内蔵しています。ソース版のDJは setup.bat のあと start_sender.bat で同じ画面を開けます。従来のコマンド版（start_assist_dj.bat）や1台接続では[Bridge](http://127.0.0.1:8766/) を別途起動します。EXE版は `Start-Bridge.bat`、ソース版はプロジェクト直下のPowerShellから `.\.venv\Scripts\python.exe -m bridge` を実行します。
+1. DJのPCでrekordboxを起動します。配布用のWindows版 BLITZ-VJ-ASSIST-DJ-Sender.exe にはPythonとBridgeを内蔵しています。ソース版のDJは setup.bat のあと start_sender.bat で同じ画面を開けます。従来のコマンド版（start_assist_dj.bat）や通常起動での1台接続では[Bridge](http://127.0.0.1:8766/) を別途起動します。EXE版は `Start-Bridge.bat`、ソース版はプロジェクト直下のPowerShellから `.\.venv\Scripts\python.exe -m bridge` を実行します。
 2. VJ ASSISTの「音源・映像設定」→「DJの曲頭に合わせる」で接続方式を選びます。接続方式の変更は一度「DJ接続を解除」してから行います。
    - **自分でVDJ**なら「1台でVDJ・送受信テスト」→「DJに接続」。同じPC内だけでDJ情報の送受信を試します。送信アプリは不要です。直接つなぐ場合は「このPCのBridge」を選びます。
    - **外部DJを招待**する場合はVJ側に cloudflared が必要です。「接続設定」（未接続なら「音源・映像設定」→「DJの曲頭に合わせる」）から既存の接続を解除し、「外部DJを招待（VPN不要）」→「招待を作成」を押します。DJ LINEUPの各枠の「招待コードをコピー」で別々のコードを本人だけに渡します。DJは `BLITZ-VJ-ASSIST-DJ-Sender.exe` に貼り付け「接続して送信」を押します。1コード1接続、最大6人です。待機中も試聴や未確定曲を含む曲情報、再生状態、フェーダー値を共有します。音源やパス、OBSや管理画面は公開しません。全員未接続で15分経つか「招待を終了」で全コードが失効します。[Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) は一時テスト用のため、事前に接続を確認してください。

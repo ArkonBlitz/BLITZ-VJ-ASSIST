@@ -46,6 +46,92 @@ function runtime(){
   return {show,screen,players,sockets,tick,reports,fx};
 }
 const remote={id:"abcde123456"};
+test("MIDI PLAY starts only the released deck, with no autoplay on LOAD",async()=>{
+  const {show,players}=runtime();
+  const left={remote,token:13},right={remote:{id:"nico:sm55"},token:14};
+  const send=(sources,cued,levels=[1,1])=>show({number:0},{mix:{sources,cued,levels}});
+  await send({},{1:left,2:right});
+  const yt=players.find(p=>p.opts),nico=players.find(p=>!p.opts);
+  yt.ready(); nico.events.ready();
+  await send({},{1:left,2:right},[0,1]);
+  assert.ok(!yt.started && !nico.started);
+  await send({1:left},{2:right},[0,1]);
+  assert.ok(yt.started && !nico.started);
+  yt.emit(1);
+  await send({1:left,2:right},{});
+  assert.ok(nico.started);
+  assert.equal(players.length,2);
+  assert.equal(yt.opts.playerVars.loop,1);
+  assert.ok(!yt.destroyed);
+});
+test("local deck waits after buffering and starts on PLAY without a reload",async()=>{
+  const {show,screen}=runtime();
+  const item={video:"waiting.mp4",token:10};
+  await show({number:0},{mix:{levels:[1,1],sources:{},cued:{1:item}}});
+  const layer=screen.children[0].children[0].children[0];
+  const clip=layer.children[0];
+  let starts=0;
+  clip.play=async()=>{starts++;};
+  clip.oncanplay();
+  assert.equal(starts,0);
+  for(const levels of [[1,0],[0,1],[1,1]]){
+    await show({number:0},{mix:{levels,sources:{1:item},cued:{}}});
+  }
+  assert.equal(starts,1);
+  assert.equal(layer.children.length,1);
+  assert.ok(clip.loop);
+});
+test("PLAY before player readiness survives, replacing a cued song cancels it",async()=>{
+  const {show,players}=runtime();
+  const first={remote,token:10},second={remote:{id:"bbbbbbbbbbb"},token:11};
+  const send=(sources,cued)=>show({number:0},{mix:{levels:[1,0],sources,cued}});
+  await send({},{1:first});
+  await send({},{1:second});
+  assert.ok(players[0].destroyed);
+  players[0].ready();
+  assert.ok(!players[0].started);
+  await send({1:second},{});
+  assert.ok(!players[1].started);
+  players[1].ready();
+  assert.ok(players[1].started);
+  assert.equal(players.length,2);
+});
+test("local deck with a cue offset loops beyond the end",async()=>{
+  const {show,screen}=runtime();
+  await show({number:0},{mix:{levels:[1,0],sources:{1:{video:"clip.mp4",seek:23}}}});
+  const clip=screen.children[0].children[0].children[0].children[0];
+  assert.equal(clip.loop,true);
+  clip.duration=10;
+  clip.onloadedmetadata();
+  assert.ok(clip.currentTime>=3 && clip.currentTime<4);
+});
+test("a closed deck that reaches the end is still available when raised",async()=>{
+  const {show,players,screen,reports}=runtime();
+  const mix=levels=>show({number:0},{mix:{levels,sources:{2:{remote,token:7}}}});
+  await mix([1,0]);
+  const p=players[0];
+  p.ready();p.emit(1);p.emit(0);
+  assert.deepEqual(p.seek,[0,true]);
+  assert.equal(p.opts.playerVars.loop,1);
+  assert.ok(!p.destroyed);
+  p.emit(1);
+  await mix([0,1]);
+  assert.equal(screen.children[0].children[0].style.opacity,"1");
+  assert.equal(players.length,1);
+  assert.ok(!reports.some(r=>r.outputError?.includes("再生終了")));
+});
+test("a timed out deck retries once when opened, not on every update",async()=>{
+  const {show,players,tick,reports}=runtime();
+  const mix=v=>show({number:0},{mix:{levels:[1-v,v],sources:{2:{remote,token:8}}}});
+  await mix(0);
+  tick(18000);await mix(0);tick(18000);await mix(0);
+  assert.match(reports.at(-1).outputError,/タイムアウト/);
+  assert.equal(players.length,2);
+  await mix(.1);await mix(.2);await mix(1);
+  assert.equal(players.length,3);
+  players[2].ready();players[2].emit(1);
+  assert.equal(reports.at(-1).outputError,"");
+});
 test("a duplicate load uses one standby iframe and freezes only the covered base layer",async()=>{
   const {show,players,fx}=runtime();
   const deck_preload={1:{remote},2:{remote}};

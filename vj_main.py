@@ -45,12 +45,18 @@ def main():
     elif mode == ["--midi"]:
         from server.assist.midi import configure
         configure()
-    elif not mode:
+    elif not mode or mode == ["--auto-decks"]:
         from server.assist.app import main as console
+        auto = mode == ["--auto-decks"] or Path(sys.executable).stem.casefold().endswith("-autodeck")
+        if auto:
+            from server.open_pages import _accepting, open_url
+            if _accepting("127.0.0.1", 8770):
+                open_url("http://127.0.0.1:8770/")
+                return
         print(lang("終了するときは、このウィンドウで Ctrl+C を押してください。"), flush=True)
-        console()
+        console(auto_decks=auto)
     else:
-        raise ValueError(lang("起動オプションは --bridge / --midi / --self-test のみです。"))
+        raise ValueError(lang("起動オプションは --auto-decks / --bridge / --midi / --self-test のみです。"))
 
 
 if __name__ == "__main__":

@@ -48,7 +48,7 @@
     }
   }
   function media(parent, source, now, ready, failed, standby){
-    const remote=source.remote, name=source.video, follow=source.play_id!=null;
+    const remote=source.remote, name=source.video, repeat=source.play_id!=null || source.deckLoop===true;
     const node=remote?document.createElement("div"):cache.get(name)||document.createElement("video");
     if(!remote) cache.delete(name);
     let player, closed=false, playing=false, start, requested=!standby;
@@ -277,7 +277,7 @@
               width:"100%",height:"100%",videoId:remote.id,
               playerVars:{autoplay:0,mute:1,playsinline:1,origin:location.origin,controls:0,disablekb:1,fs:0,iv_load_policy:3,rel:0,cc_load_policy:0,
                 ...(position>0?{start:Math.floor(position)}:{}),
-                ...(follow?{loop:1,playlist:remote.id}:{})},
+                ...(repeat?{loop:1,playlist:remote.id}:{})},
               events:{
                 onReady(e){
                   if(!valid()) return;
@@ -288,7 +288,7 @@
                     slot.cueTimer=setTimeout(cued,2500);
                     try{
                       e.target.cuePlaylist([remote.id],0,0);
-                      e.target.setLoop?.(follow);
+                      e.target.setLoop?.(repeat);
                     }catch{cued();}
                   }else cued();
                 },
@@ -310,7 +310,7 @@
                   else if(slot===main && e.data===YT.PlayerState.BUFFERING) stalled();
                   else if(slot===main && e.data===YT.PlayerState.ENDED){
                     cancelRecovery();
-                    if(follow){position=0;player.seekTo(0,true);player.playVideo();stalled();}
+                    if(repeat){position=0;player.seekTo(0,true);player.playVideo();stalled();}
                     else fail("YouTube 再生終了");
                   }
                 },
@@ -334,29 +334,30 @@
     node.preload="auto";
     const seek=Number.isFinite(source.start)?Math.max(0,now-source.start):source.seek;
     const received=performance.now();
-    node.loop=!Number.isFinite(seek);
+    node.loop=repeat || !Number.isFinite(seek);
     node.onplaying=play;
     node.onerror=()=>fail("動画を再生できません");
     node.onended=()=>fail("");
     if(!node.src) node.src="/video?name="+encodeURIComponent(name);
     function begin(){
       if(closed) return;
-      if(!node.loop){
+      if(Number.isFinite(seek)){
         const position=seek+(performance.now()-received)/1000;
-        if(position>=node.duration) return fail("");
-        node.currentTime=position;
+        if(position>=node.duration && (!repeat || !(node.duration>0))) return fail("");
+        node.currentTime=repeat && node.duration>0 ? position%node.duration : position;
       }
       node.play().catch(()=>fail("動画を再生できません"));
     }
     if(standby){
       if(node.readyState>=3) loaded(begin);
       else node.oncanplay=()=>loaded(begin);
-    } else if(node.loop || node.readyState>=1) begin();
+    } else if(!Number.isFinite(seek) || node.readyState>=1) begin();
     else node.onloadedmetadata=begin;
     return entry;
   }
   function channel(parent, changed, standby){
     let key, active, pending, activeKey, primed, primeId;
+    let timedOut=false;
     function commit(next){
       const old=active;
       active=next;
@@ -366,6 +367,7 @@
     }
     function load(source,now,wait){
         return media(parent,source,now,entry=>{
+          if(entry===pending && timedOut){timedOut=false;report();}
           if(entry===pending) commit(entry);
         },(entry,reason)=>{
           if(entry===primed){
@@ -374,6 +376,7 @@
           } else if(entry===pending){
             entry.close();
             pending=null;
+            timedOut=reason==="読込タイムアウト";
             if(standby) standby("読込失敗　"+reason);
             else report(reason+"　切替を保留しました");
           } else if(entry===active) {
@@ -386,7 +389,7 @@
     }
     return {
       prime(source){
-        const id=source?.remote?.id;
+        const id=source?.remote?.id || (source?.video ? "local:"+source.video : null);
         if(id===primeId) return;
         primed?.close();
         primed=null;
@@ -402,13 +405,19 @@
         pending?.close();
         pending=null;
         if(!source || !(source.video || source.remote)) return commit(null);
-        if(primed && primed.remoteId===source.remote?.id){
+        if(primed && (source.remote ? primed.remoteId===source.remote.id :
+                      !primed.remoteId && primed.name===source.video)){
           pending=primed;
           primed=null;
           pending.start();
         }else pending=load(source,now,standby);
       },
       start(){standby=null;pending?.start();},
+      retryTimeout(){
+        // One retry per closed -> open transition. Never retry on every
+        // meter update or retry a rejected embed.
+        if(timedOut && !pending) key=undefined;
+      },
       cancelLoad(){if(pending){pending.close();pending=null;key=activeKey;}},
       readyFor(id){return !!active && activeKey===id;},
       has(name){return active?.name===name || pending?.name===name;},
@@ -461,7 +470,7 @@
     opacity(node,0);
     opacity(group,0);
     let levels, entered=false, closed=false, lastTotal=0, lastRight=0, updating=false;
-    const keys=[null,null], retire=[null,null];
+    const keys=[null,null], retire=[null,null], open=[false,false];
     function retireHidden(i,ms){
       if(keys[i] || retire[i] || !channels[i].ready) return;
       retire[i]=setTimeout(()=>{
@@ -502,11 +511,20 @@
       requested=!!levels?.some((v,i)=>v>0 && sources[i+1]);
       updating=true;
       channels.forEach((ch,i)=>{
-        const src=sources[i+1];
+        // A fader deck may wait longer than the clip. Keep it available
+        // until unassigned, without looping manual TAKE or NEXT.
+        const item=sources[i+1];
+        const src=item ? {...item,deckLoop:true} : item;
+        const up=levels?.[i]>0;
+        if(!follow && up && !open[i]) ch.retryTimeout();
+        open[i]=up;
         keys[i]=src?JSON.stringify(src):null;
         if(src && retire[i]){clearTimeout(retire[i]);retire[i]=null;}
         if(!follow || src) ch.set(keys[i],src,data.now);
         else ch.cancelLoad();
+        // Keep the cued player in its final layer. Only a released source
+        // reaches set() above and can call start() on the waiting player.
+        if(!follow) ch.prime(data.mix.cued?.[i+1]);
       });
       updating=false;
       paint();

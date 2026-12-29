@@ -45,7 +45,7 @@ try {
     Get-Content "$work\check.log"
     New-Item -ItemType Directory -Path $release -Force | Out-Null
     $files = @($exe,'docs\VJ_Windows.txt','docs\VJ_ASSIST.md','LICENSE','THIRD_PARTY_NOTICES.md',
-               'scripts\Start-Bridge.bat','scripts\Setup-MIDI.bat')
+               'Start-VDJ.bat','scripts\Start-Bridge.bat','scripts\Setup-MIDI.bat')
     Copy-Item -LiteralPath $files -Destination $release -Force
     $zip = Join-Path $dist 'BLITZ-VJ-ASSIST-Windows.zip'
     Compress-Archive -LiteralPath $files -DestinationPath $zip -Force

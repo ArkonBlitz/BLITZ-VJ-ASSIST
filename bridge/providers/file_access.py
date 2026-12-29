@@ -211,6 +211,30 @@ class FileAccessProvider:
         return tuple(set(pair for path, pair in self._by_path.items()
                          if (ntpath.isabs(path) if _WINDOWS else path.startswith("/")) and pair[0] != "Unknown Artist"))
 
+    def track_files(self):
+        """Build a local-only file ownership reader. Paths never leave this process."""
+        from bridge.open_tracks import TrackFiles
+        return TrackFiles(self._by_path)
+
+    def recent_local_reads(self, candidates):
+        """Corroborate visible candidates even when LOAD predated the watcher."""
+        if not candidates or len(candidates) > 8:
+            return set()
+        recent = set()
+        now = time.time()
+        for path, pair in self._by_path.items():
+            if pair not in candidates or pair in recent:
+                continue
+            if not ntpath.isabs(path) or path.startswith(("\\\\", "//")):
+                continue
+            try:
+                age = now - Path(path).stat().st_atime
+            except (OSError, ValueError):
+                continue
+            if 0 <= age <= 4:
+                recent.add(pair)
+        return recent
+
     def _derive_roots(self) -> list[Path]:
         """Watch the folders the library actually lives in, not the whole disk."""
         separator = "\\" if _WINDOWS else "/"

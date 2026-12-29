@@ -90,11 +90,20 @@ class MidiInput(FaderInput):
         self.flx10 = self.profile is None and bool(model and model[1] == "10")
         return matches[0]
 
+    @property
+    def play_supported(self):
+        model = FLX_PORT.search(self.name or "")
+        return bool(model and model[1] == "4")
+
     def _message(self, handle, message, user, data, stamp):
         if message != 0x3C3:
             return
         channel, cc, value = data & 15, (data >> 8) & 127, (data >> 16) & 127
         if data & 0xf0 != 0xb0:
+            if self.play_supported:
+                # Reuse the FLX4 PLAY note decoder, without overriding the
+                # user's fader profile or opening another MIDI device.
+                super()._message(handle, message, user, data, stamp)
             # FLX10 M11 sends a group of three notes, only one active.
             if (self.flx10 and data & 255 in (0x90, 0x91)
                     and value == 127 and cc in ASSIGN_NOTES):

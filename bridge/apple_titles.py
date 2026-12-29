@@ -174,10 +174,103 @@ class LocalTitles:
     """Index once. Only a unique collection identity may leave this reader."""
     def __init__(self, rows):
         self.buckets = {}
+        self.by_artist = {}
         for name, song in rows:
             title = clean(song)
             if title and name and name.strip() and not opaque_metadata(name,song):
                 self.buckets.setdefault(title[:4], set()).add((name, song))
+                self.by_artist.setdefault(clean(name), set()).add((name, song))
+
+    def confirm_load(self, readings, waiting):
+        """A recent, single LOAD can supply the credit if a unique title is visible."""
+        if not waiting or len(readings) < 2:
+            return None
+        artist, title = map(clean, waiting)
+        base = clean(waiting[1].split("【", 1)[0])
+        if len(base) < 3 or not artist:
+            return None
+        peers = self.buckets.get(base[:4], ()) if len(base) >= 4 else self.buckets.get(title[:4], ())
+        if waiting not in peers or any(p != waiting and clean(p[1]).startswith(base) for p in peers):
+            return None
+        for song, name in readings:
+            seen, credit = clean(song), clean(name)
+            if credit and not artist.startswith(credit):
+                return None
+            if seen == title:
+                continue
+            # Require the full song name and corroboration within its show tag.
+            if (len(base) < 5 or len(title)-len(base) < 8 or not seen.startswith(base)
+                    or re.findall(r"\d+", seen) != re.findall(r"\d+", title)
+                    or not seen.endswith(title[-3:])
+                    or Levenshtein.distance(seen, title, score_cutoff=6) > min(6, len(title)//5)):
+                return None
+        return waiting
+
+    def confirm_pending(self, readings, waiting, *, changed=False):
+        """Match a known file to the printed credit and a unique title at two scales."""
+        if not waiting or len(readings) < 2:
+            return None
+        artist, title = map(clean, waiting)
+        peers = self.by_artist.get(artist, ())
+        if waiting not in peers or len(artist) < 2 or len(title) < 6:
+            return None
+        # Confusable versions (OP1, OP2, etc.) must not be interchanged.
+        digits = re.findall(r"\d+", title)
+        limit = min(6 if changed else 4, len(title) // (4 if changed else 6))
+        for song, name in readings:
+            text = clean(song)
+            if clean(name) != artist or re.findall(r"\d+", text) != digits:
+                return None
+            if len(text) < 6 or (text[:3] != title[:3] and text[-3:] != title[-3:]):
+                return None
+            gap = Levenshtein.distance(text, title, score_cutoff=limit)
+            if gap > limit or any(
+                    other != waiting and Levenshtein.distance(text, clean(other[1]),
+                                                              score_cutoff=gap+1) <= gap+1
+                    for other in peers):
+                return None
+        return waiting
+
+    def from_display(self, readings):
+        """Recover a missed file hint using two full, independent credit reads."""
+        if len(readings) < 2:
+            return None
+        artist = clean(readings[0][1])
+        if len(artist) < 3 or not all(clean(name) == artist for _, name in readings):
+            return None
+        # With no matching LOAD require a long label, a single close edition
+        # and at least one reading within one edit of the collection title.
+        titles = [clean(t) for t, _ in readings]
+        if min(map(len, titles)) < 10:
+            return None
+        matches = [pair for pair in self.by_artist.get(artist, ())
+                   if any(Levenshtein.distance(t, clean(pair[1]), score_cutoff=1) <= 1
+                          for t in titles)]
+        if len(matches) == 1:
+            return self.confirm_pending(readings, matches[0])
+        if matches:
+            return None
+        # Mixed Latin/Japanese show tags can lose small glyphs. Permit
+        # errors only inside a long tag, with the complete base and credit
+        # on both reads, and no competing version of that song.
+        peers = self.by_artist.get(artist, ())
+        for pair in peers:
+            song = pair[1]
+            if "【" not in song or not song.endswith("】"):
+                continue
+            base, tag = map(clean, song.split("【", 1))
+            if len(base) < 5 or len(tag) < 12:
+                continue
+            if not all(t.startswith(base) and t.endswith(tag[-4:])
+                       and Levenshtein.distance(t, base+tag, score_cutoff=4)
+                       <= min(4, (len(base)+len(tag))//10) for t in titles):
+                continue
+            if any(other != pair and clean(other[1]).startswith(base) for other in peers):
+                continue
+            if self.confirm_pending(readings, pair):
+                matches.append(pair)
+        if len(matches) == 1:
+            return matches[0]
 
     def match(self, raw_title, raw_artist, clipped=False):
         title, artist = clean(raw_title), clean(raw_artist)
@@ -224,8 +317,30 @@ class LocalTitles:
             return pair
         return None
 
+    def confirmed_subtitle(self, readings, waiting):
+        """Allow isolated OCR substitutions only inside a long 【show】 tag."""
+        if not waiting or "【" not in waiting[1] or not waiting[1].endswith("】"):
+            return None
+        artist, full = map(clean, waiting)
+        base = clean(waiting[1].split("【", 1)[0])
+        if len(base) < 5 or len(artist) < 3 or len(full)-len(base) < 16 or len(readings) < 2:
+            return None
+        # Reject other edits, remixes or recordings with the same prefix.
+        candidates = {p for p in self.buckets.get(base[:4], ())
+                      if clean(p[0]) == artist and clean(p[1]).startswith(base)}
+        if candidates != {waiting}:
+            return None
+        for song, name in readings:
+            text = clean(song)
+            if (clean(name) != artist or not text.startswith(base)
+                    or len(text) != len(full) or text[-2:] != full[-2:]):
+                return None
+            if sum(a != b for a,b in zip(text, full)) > min(3, len(full)//10):
+                return None
+        return waiting
 
-async def _retry_local(ocr, title, artist, local, clipped, waiting, contrast=()):
+
+async def _retry_local(ocr, title, artist, local, clipped, waiting, contrast=(), *, changed=False):
     """Resolve a stationary replacement using the deck's own title and artist.
 
     Thin pairs such as 'rn' merge under the fast contrast filter. Retry with
@@ -252,12 +367,31 @@ async def _retry_local(ocr, title, artist, local, clipped, waiting, contrast=())
         confirmed = local.confirmed_title(pair, waiting)
         if confirmed:
             hits.add(confirmed)
+        if changed and waiting and local.confirm_load(pair, waiting):
+            hits.add(waiting)
+    if not hits and not clipped:
+        # A short credit may disappear at one scale. The contrast and
+        # smooth passes are ordered by scale; fill only blank artist reads.
+        if len(contrast) == len(readings):
+            readings = [(song, name if clean(name) else alt)
+                        for (song, name), (_, alt) in zip(readings, contrast)]
+        if confirmed := (local.confirmed_subtitle(readings, waiting)
+                         or local.confirm_pending(readings, waiting, changed=changed)
+                         or local.from_display(readings)):
+            hits.add(confirmed)
+    if not hits:
+        # At native resolution thin mixed-script titles can be clearer
+        # than either enlargement. Keep the same unique collection check.
+        native = await _smooth_text(ocr, title, 1)
+        for _, name in readings:
+            if match := local.match(native, name, clipped):
+                hits.add(match)
     if len(hits) == 1:
         return hits.pop()
 
 
 async def read_headers(pid, master, sides, tracks, spotify=None, local=None, cache=None,
-                       lookup=None, candidates=(), waiting=None):
+                       lookup=None, candidates=(), waiting=None, changed_side=None):
     from bridge.master_indicator import locate, _crop
     layout = locate(pid)
     if not layout or (master is not None and layout[0] != master):
@@ -290,9 +424,14 @@ async def read_headers(pid, master, sides, tracks, spotify=None, local=None, cac
             start = 0
         else:
             continue
-        if not catalog and not green:
+        # The collection may still be importing a newly loaded streaming
+        # track. Never apply the visible-label fallback to a local file or
+        # to the separate local-only reader.
+        if not catalog and not (start and spotify is not None):
             continue
-        span = min(540, int(width/(2*scale)) - 430)
+        # Long local titles can extend beyond 540 pixels on wide layouts.
+        # Stay inside this deck, clear of the time and tempo controls.
+        span = min(760 if start == 0 else 540, int(width/(2*scale)) - 430)
         if span < 110:
             continue
         title = crop(start, -26, span, 20)
@@ -315,8 +454,8 @@ async def read_headers(pid, master, sides, tracks, spotify=None, local=None, cac
             if supplement:
                 signature += (candidates,)
             if start == 0:
-                signature += (waiting,)
-            retry = supplement and prior and not prior[1] and time.monotonic() >= prior[3]
+                signature += (waiting, side == changed_side)
+            retry = prior and not prior[1] and time.monotonic() >= prior[3]
             if prior and prior[0]==signature and prior[2] and not retry:
                 if prior[1]:
                     found[side] = prior[1]
@@ -330,8 +469,10 @@ async def read_headers(pid, master, sides, tracks, spotify=None, local=None, cac
                 small = await _text(ocr, title, 2 if scale < 1.6 else 3)
                 result = local.match(small, artist_text, clipped)
             if not result and (local.buckets or waiting):
-                contrast = ((title_text, artist_text), (small, await _text(ocr, artist, 3)))
-                result = await _retry_local(ocr, title, artist, local, clipped, waiting, contrast)
+                two, three = (small, title_text) if scale < 1.6 else (title_text, small)
+                contrast = ((two, artist_text), (three, await _text(ocr, artist, 3)))
+                result = await _retry_local(ocr, title, artist, local, clipped, waiting, contrast,
+                                            changed=side == changed_side)
         else:
             result = identify(title_text, artist_text, catalog, clipped)
         if not result and start and spotify is not None:
@@ -361,7 +502,7 @@ async def read_headers(pid, master, sides, tracks, spotify=None, local=None, cac
             result = None
         if cache is not None:
             cache[side] = (signature, result, bool(prior and prior[:2] == (signature, result)),
-                           time.monotonic() + 50)
+                           time.monotonic() + 2)
         if result:
             found[side] = result
     return found

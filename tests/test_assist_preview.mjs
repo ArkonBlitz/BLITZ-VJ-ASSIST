@@ -126,16 +126,24 @@ test("preview loops independently of TAKE, search, replacement, errors and OBS o
   assert.ok(elements.take.disabled);
 });
 
-test("switching console language leaves the program title and pending settings intact",async()=>{
+for(const autoDeck of [false,true]) test(autoDeck?
+  "a cued AutoDeck video shows localized PLAY guidance instead of asking for an assignment":
+  "switching console language leaves the program title and pending settings intact",async()=>{
   const langScript=readFileSync(new URL("../server/web/static/assist_lang.js",import.meta.url),"utf8");
   const elements=Object.fromEntries([...html.matchAll(/id="(\w+)"/g)].map(m=>[m[1],node()]));
   const label={data:" ライブ "}, nodes=[label], writes=[];
   const state={language:"ja",generation:0,revision:0,progress:{},prepared:[],dj_loads:[],assigned:{},outputs:1,
     transition:{style:"mix",ms:3000,fader:"play"},program:{number:0,video:"接続中"},dj_roster:[]};
+  if(autoDeck) Object.assign(state,{
+    transition:{...state.transition,fader:"vertical"},
+    linked:true,link_mode:"test",deck_checks:{"2":"PLAY 待ち ／ VJ DB"},
+    mix:{levels:[1,1],sources:{},cued:{"2":{video:"intro.mp4"}}}});
   const context=vm.createContext({
     document:{documentElement:{},getElementById:id=>elements[id],createElement:node,addEventListener(){},
       createTreeWalker:()=>({nextNode:()=>nodes.shift()}),querySelectorAll:()=>[]},
     NodeFilter:{SHOW_TEXT:4},window:{addEventListener(){},blitzLocale:{code:"ja",messages:{
+      "PLAY 待ち":["Waiting for PLAY","PLAY 대기 중"],
+      "コントローラーのPLAYを押してください":["Press PLAY","PLAY를 누르세요"],
       "ライブ":["Live","라이브"],"接続中":["Connecting","연결 중"],"受信開始":["Start","시작"]}}},
     WebSocket:class{},location:{host:"localhost"},setTimeout(){return 1;},clearTimeout(){},URLSearchParams,
     visuals:{sync(){},attach(){}},Option:class{},
@@ -160,7 +168,12 @@ test("switching console language leaves the program title and pending settings i
     assert.equal(context.document.documentElement.lang,code);
     assert.equal(label.data," "+caption+" ");
     assert.equal(elements.listen.textContent,action);
-    assert.equal(elements.air.textContent,"接続中");
+    if(autoDeck){
+      const waiting={en:"Waiting for PLAY",ko:"PLAY 대기 중",ja:"PLAY 待ち"};
+      assert.ok(elements.loadSource.textContent.includes("D2 "+waiting[code]+" ／ VJ DB"));
+      assert.equal(elements.mixHint.textContent,
+        {en:"Press PLAY",ko:"PLAY를 누르세요",ja:"コントローラーのPLAYを押してください"}[code]);
+    }else assert.equal(elements.air.textContent,"接続中");
     assert.equal(elements.djKey.value,"ライブ");
   }
   assert.deepEqual(writes,["/language","/language","/language"]);

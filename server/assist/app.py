@@ -164,6 +164,7 @@ class Console:
         self.allow_clips = False
         self.syncroom = Syncroom()
         self.cues = Cues(self)
+        self.windows_decks = None
         self.fx = AssistFX(self)
         self.audio.on_match = self.follow
         self.external_busy = False
@@ -344,11 +345,22 @@ class Console:
     def mix(self):
         if self.held:
             return self.frozen_mix
-        if self.fader_mode == "off" or self.idle:
+        gate = (self.windows_decks and self.windows_decks.wait_for_play
+                and self.cues.mode == "test" and self.fader_mode == "vertical")
+        if self.fader_mode == "off" or (self.idle and not gate):
             return None
         if self.fader_mode == "play":
             return self.cues.play_mix
-        return dict(sources=self.cues.mix_sources(), levels=levels(self.fader_mode, self.cues.faders))
+        sources = self.cues.mix_sources()
+        if self.windows_decks and self.cues.mode == "test":
+            sources = {k:v for k,v in sources.items() if self.windows_decks.valid(int(k))}
+        if gate:
+            # Players on an older OBS page only see released sources.
+            cued = {k:v for k,v in sources.items() if int(k) not in self.windows_decks.started}
+            live = {k:v for k,v in sources.items() if k not in cued}
+            return dict(sources=live, cued=cued,
+                        levels=None if self.idle else levels(self.fader_mode, self.cues.faders))
+        return dict(sources=sources, levels=levels(self.fader_mode, self.cues.faders))
 
     def set_transition(self, options):
         if self.held or (options.fader != "off" and not self.cues.task):
@@ -439,10 +451,10 @@ class Console:
                 self.cues.trigger()
         return results
 
-    def saved_items(self, pair, source=None, remove=None):
+    def saved_items(self, pair, source=None, remove=None, *, prefer_exact=False):
         results = []
         rows = self.library.saved_videos(pair,source,remove)
-        for key, vid, caption, path, artist, title in self.pulse.merge(pair, rows):
+        for key, vid, caption, path, artist, title in self.pulse.merge(pair, rows, prefer_exact=prefer_exact):
             if vid:
                 enabled = vid.startswith("nico:") or self.config.youtube.enabled
                 results.append(dict(key=key,remote=dict(id=vid,title=caption),
@@ -466,6 +478,8 @@ class Console:
         target = self.target_dj(command.dj)
         if target.loaded.get(command.deck) != (command.artist, command.title):
             raise HTTPException(409, "デッキの曲が変わりました。選び直してください。")
+        if self.windows_decks and self.cues.mode == "test":
+            self.windows_decks.manual.add(command.deck)
         if command.video or command.remote_id:
             target.assigned[command.deck] = dict(source, token=time.monotonic_ns() // 1000)
         else:
@@ -557,9 +571,13 @@ def directory(value):
     return path.resolve()
 
 
-def build(config, *, desktop=None):
+def build(config, *, desktop=None, auto_decks=False):
     desk = Console(config)
     language = getattr(desktop, "language", None) or Language(config.resolve_path("data/ui-language.txt"))
+    if auto_decks and not desktop:
+        from server.assist.windows_decks import WindowsDecks
+        desk.windows_decks = WindowsDecks(desk)
+        desk.cues.local_sender = desk.windows_decks.sender
     if desktop:
         desk.audio.capture_fn = desktop.capture
         desk.syncroom = Syncroom(factory=desktop.midi.prepare)
@@ -569,6 +587,9 @@ def build(config, *, desktop=None):
     async def lifespan(app):
         clock_task = asyncio.create_task(run_fx_clock(desk.fx,LOCAL))
         try:
+            if desk.windows_decks:
+                desk.cues.connect("", "", loopback=True)
+                desk.set_transition(Transition(fader="vertical"))
             yield
         finally:
             clock_task.cancel()
@@ -657,12 +678,18 @@ def build(config, *, desktop=None):
         if desk.pulse.reload():
             desk.mapping_revision += 1
             desk.cues.db_choices.clear()
+        checks = (desk.windows_decks.display() if desk.windows_decks and desk.cues.task
+                  and desk.cues.mode == "test" else {})
+        loads = desk.cues.loads()
+        for row in loads:
+            if str(row["deck"]) in checks and desk.fader_mode == "vertical":
+                row["status"] = checks[str(row["deck"])]
         return dict(language=language.code, progress=desk.progress, count=desk.count, music=desk.settings.get("music", ""),
                     pulse_db=desk.pulse.status(), mapping_revision=desk.mapping_revision,
                     live_fx=desk.fx.visual_settings(),
                     linked=desk.cues.task is not None, link=desk.cues.status,
                     link_mode=desk.cues.mode, invite_ready=bool(desk.cues.room and desk.cues.room.code),
-                    dj_loads=desk.cues.loads(), dj_roster=desk.cues.roster(), dj_live=desk.cues.on_air,
+                    dj_loads=loads, deck_checks=checks, dj_roster=desk.cues.roster(), dj_live=desk.cues.on_air,
                     syncroom=desk.syncroom.status(),
                     transition=dict(style=desk.transition.style, ms=desk.transition.ms, fader=desk.fader_mode),
                     assigned=desk.cues.assigned, mix=desk.mix(), standby=desk.standby,
@@ -979,9 +1006,9 @@ def build(config, *, desktop=None):
     return app
 
 
-def main():
+def main(*, auto_decks=False):
     config = load_config()
-    app = build(config)
+    app = build(config, auto_decks=auto_decks)
     host = "127.0.0.1"
 
     def show():

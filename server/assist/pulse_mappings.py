@@ -77,15 +77,22 @@ class PulseMappings:
             self.error = "BLITZ PULSEの登録を読み込めません"
         return True
 
-    def merge(self, pair, saved):
+    def merge(self, pair, saved, *, prefer_exact=False):
         keys = mapping_key(pair)
         if not all(keys) or not self.rows:
             return saved
         # Exact manual choices outrank exact imports. For prefixes consider
         # both libraries together so a conflicting second video prevents TAKE.
+        pulse = self.rows.get((keys[0][:5], keys[1][:5]), [])
+        if prefer_exact:
+            exact_saved = [row for row in saved if tuple(row[4:]) == pair]
+            if exact_saved:
+                return exact_saved
+            exact_pulse = [row for row in pulse if tuple(row[4:]) == pair]
+            if exact_pulse:
+                return list({(row[1], row[3]):row for row in exact_pulse}.values())
         if any(mapping_key(row[4:]) == keys for row in saved):
             return saved
-        pulse = self.rows.get((keys[0][:5], keys[1][:5]), [])
         exact = [row for row in pulse if mapping_key(row[4:]) == keys]
         distinct = {}
         for row in exact or [*saved, *pulse]:

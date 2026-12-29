@@ -10,6 +10,8 @@
 
 ## ダウンロード
 
+**Windows 1台でDDJ-FLX4のPLAYに合わせて映像を出すには、[AutoDeckの手順](#自分でdjとvjを兼ねる)をご覧ください。** 配布ZIPに `Start-VDJ.bat` がない場合は、[mainのソースZIP](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/archive/refs/heads/main.zip) から試せます。
+
 | 担当 | Windows x64 | Mac · Apple Silicon | Mac · Intel |
 | --- | --- | --- | --- |
 | VJ | [VJ ASSIST](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-Windows.zip) | [VJ ASSIST (試験版)](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-macOS-AppleSilicon.zip) | [VJ ASSIST (試験版)](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/releases/latest/download/BLITZ-VJ-ASSIST-macOS-Intel.zip) |
@@ -100,7 +102,31 @@ DDJ-FLX2 / FLX4 / FLX10（CH 1・2）のMIDI入力に試験対応しています
 
 このMac試験版は開発用のアドホック署名です。AppleのDeveloper ID署名・公証がないため、macOSが起動をブロックする場合があります。実際のrekordbox・コントローラーとの組み合わせは未検証です。
 
-### 自分でDJとVJを兼ねる
+## 自分でDJとVJを兼ねる
+
+### WindowsでAutoDeckを使う
+
+**ロードで映像を準備し、DDJ-FLX4のPLAYで再生を始め、縦フェーダーで左右の映像を混ぜます。** rekordboxのローカル曲が対象です。招待コード、DJ Sender、Bridgeの別起動は不要です。
+
+1. rekordboxを左右2デッキ表示にして、曲名が見える状態にします。使用中は最小化しないでください。
+2. `Start-VDJ.bat` を開きます。[ソース版](#ソースから実行する)では初回のみ `setup.bat` を先に実行します。黒いウィンドウを開いたまま、[操作画面](http://127.0.0.1:8770/) のMIXERで **縦フェーダー** を確認し、左右を一度ずつ動かします。
+3. 曲をロードし、DJ LOADでデッキ番号・曲名・登録先を確認します。**PLAY 待ち** が出たら、そのデッキのFLX4本体の **PLAY** を押します。**PLAY 受信済み** に変わったら、左の縦フェーダーでDECK 1、右でDECK 2の映像を調整できます。
+4. OBSのブラウザソースに `http://127.0.0.1:8770/output` を設定します。例えば両方の縦フェーダーを上げて、DECK 1が「PLAY 待ち」のままDECK 2だけPLAYを押すと、DECK 2の映像だけが出ます。音声入力はOBSで別途設定します。
+
+**映像の選び方**　手動の割り当てを優先します。自動では曲名とアーティストの完全一致をVJ DBから探し、該当がなければ「BLITZ PULSEの登録映像を参照」が有効な場合にそちらも調べます。候補が1本で利用可能なときだけ割り当てます。部分一致や複数候補なら、DJ LOADで曲を選んで手動で割り当ててください。
+
+**PLAYの動作**　FLX4本体のMIDIを使います。先に縦フェーダーを上げても、rekordbox画面で再生をクリックしても、PLAY待ちは解除されません。再生後はローカル動画とYouTube動画をループします。音源の一時停止には追従せず、同じ曲で再度PLAYを押しても映像は頭に戻りません。曲が変わるとその側だけ次のPLAYを待ちます。
+
+| DJ LOADの表示 | 確認できたこと・次の操作 |
+| --- | --- |
+| ファイル切替 / ファイル照合 | rekordboxが開いたファイルと左右の表示から曲を判定しました。起動前にロードした曲も照合します |
+| 画面照合 | デッキの表示をライブラリと照合しました |
+| ロード確認中 | 判定中の側は前曲の映像を外します。長く続く場合は左右の曲名が見えるか確認してください |
+| 完全一致なのに映像が出ない | PLAY受信、左右のフェーダー値、HOLD・無音検出、OBSの読み込み状況を確認します。完全一致は登録の照合結果です |
+
+Windowsビルドの `Start-VDJ.bat` は `BLITZ-VJ-ASSIST.exe --auto-decks` を実行します。ソース版の `Start-VDJ.bat` もEXE版と同じ `%LOCALAPPDATA%\BLITZ VJ ASSIST` の設定・DBを使います。別のVJ ASSISTが起動中なら、その操作画面が開きます。モードを変えるときは先にVJ ASSISTを終了してください。
+
+### 通常起動でBridgeを使う
 
 Windowsではrekordboxを開き、VJ用ZIPに入っている `Start-Bridge.bat` と `BLITZ-VJ-ASSIST.exe` を起動します。「1台でVDJ・送受信テスト（外部送信なし）」を選び、「DJに接続」を押します。自分だけで試すときは招待コードもSenderも不要です。
 
@@ -111,9 +137,9 @@ Windowsではrekordboxを開き、VJ用ZIPに入っている `Start-Bridge.bat` 
 1. **曲を選ぶ**　DJ LOADの曲名を押します。DJ番号とデッキを確認してください。
 2. **映像を探す**　ローカル動画、YouTube、ニコニコから候補を選んでPREVIEWで確認します。動画URLが分かるときは「URLを確認」を使えます。
 3. **次回も使う**　「VJ DBに保存」を押します。「今回だけ割り当て」は、そのデッキの曲が変わると解除されます。
-4. **WindowsのDJから届く再生情報で自動にする**　MIXERの「連動 OFF」を「PLAY 自動MIX」に切り替えます。再生中に保存すると、すぐに本番へ出る場合があります。仕込み中は連動OFFにしてください。
+4. **WindowsのDJから届く再生情報で自動にする**　MIXERの「連動 OFF」を「PLAY 自動MIX」に切り替えます。再生中に保存すると、すぐに本番へ出る場合があります。仕込み中は連動OFFにしてください。**AutoDeckでFLX4のPLAYを使うときは「縦フェーダー」のままにします。**
 
-手で割り当てた動画が最優先です。保存済みの候補は曲名・アーティストの空白を除いて照合し、完全一致を優先します。それぞれの先頭5文字で照合した場合も、候補が1本に絞れれば使います。複数残る場合は自分で選びます。BLITZ PULSEの保存先が見つかるPCでは「BLITZ PULSEの登録映像を参照」で元の登録を読み取り専用で使えます。
+「PLAY 自動MIX」では手で割り当てた動画を優先します。保存済みの候補は曲名・アーティストの空白を除いて照合し、完全一致を優先します。それぞれの先頭5文字で照合した場合も、候補が1本に絞れれば使います。複数残る場合は自分で選びます。BLITZ PULSEの保存先が見つかるPCでは「BLITZ PULSEの登録映像を参照」で元の登録を読み取り専用で使えます。
 
 ### 2曲の映像を混ぜる
 
@@ -143,7 +169,7 @@ SYNCROOMの受信音には複数のメンバーが含まれます。**本番DJ�
 | --- | --- |
 | 操作画面が開かない | WindowsはEXEの黒い画面、Macは起動ウィンドウのメッセージを確認。先に起動したソース版があれば同時起動はできません |
 | 曲名が前のまま・デッキ未確定 | rekordboxを左右2デッキ表示にし、Senderの自動照合と左右の設定を確認。急ぐときは「曲を指定」か「デッキを指定」 |
-| 曲名は出るが映像が変わらない | 本番DJ、PLAY 自動MIX、HOLDの解除、デッキへの割り当て、フェーダー値の順に確認 |
+| 曲名は出るが映像が変わらない | [AutoDeck](#自分でdjとvjを兼ねる)なら「縦フェーダー」と「PLAY 受信済み」、遠隔なら本番DJと「PLAY 自動MIX」を確認。HOLD、映像の割り当て、フェーダー値も確認 |
 | OBSだけ読み込みが続く | PREVIEWとOBSは別々に動画を再生します。まずローカル動画で出力を確認し、必要ならOBSの該当ブラウザソースだけを再読み込み。動画が先頭に戻ることがあります |
 | 新しい招待でつながらない | 同じ枠の二重接続、古いコード、VJ側のcloudflaredを確認。全員未接続で15分経ったときも再発行 |
 
@@ -181,7 +207,7 @@ python3.11 -m venv .venv-mac
 
 ### ソースから実行する
 
-[ソースZIP](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/archive/refs/heads/main.zip) を展開して [Python 3.11の64ビット版](https://www.python.org/downloads/windows/) で `setup.bat` → `start_assist.bat` の順に実行します。1台接続には `start_bridge.bat`、MIDI学習には `setup_assist_midi.bat` を使います。
+[ソースZIP](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/archive/refs/heads/main.zip) を展開して [Python 3.11の64ビット版](https://www.python.org/downloads/windows/) で `setup.bat` を実行します。[AutoDeck](#自分でdjとvjを兼ねる)は `Start-VDJ.bat`、通常起動は `start_assist.bat` を使います。通常起動の1台接続には `start_bridge.bat`、MIDI学習には `setup_assist_midi.bat` を使います。
 
 開発用のPowerShellではセットアップ後に次のコマンドを使えます。ブラウザ側のテストにはNode.jsが必要です。
 

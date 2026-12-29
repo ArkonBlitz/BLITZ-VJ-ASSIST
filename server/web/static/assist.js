@@ -230,6 +230,7 @@
     $("mixHint").textContent=state.idle?tr("無音検出 ／ 生成映像を出力中"):state.held?tr("HOLD ／ 切替停止中"):t.fader==="play"?
       tr("PLAY 自動MIX ／ 手動割り当て優先・VJ DBが1本のときも本番出力"):!mix?"":!mix.levels?
       tr("MIDI待ち　使用するフェーダーを一度ずつ動かしてください"):
+      !Object.keys(mix.sources).length && Object.keys(mix.cued||{}).length?tr("コントローラーのPLAYを押してください"):
       !Object.keys(mix.sources).length?tr("DJ LOADの曲を選んで映像を割り当ててください"):tr("Deck 1＝左　Deck 2＝右 ／ 手動TAKEで連動解除");
     if(mix?.follow_play && !state.held){
       const [a,b]=mix.levels.map((v,i)=>mix.sources[i+1]?v:0);
@@ -413,7 +414,10 @@
         if(waiting) await post("dj/place",{},{deck:i,title:waiting.title,artist:waiting.artist});
       });
     }
-    $("loadSource").textContent=state.link_mode==="local"?tr("このPC ／ 外部DJ未接続"):state.link;
+    const checks=Object.entries(state.deck_checks||{});
+    $("loadSource").textContent=checks.length?
+      tr("自動判定")+"　"+checks.map(([deck,label])=>"D"+deck+" "+notice(label)).join("　／　"):
+      state.link_mode==="local"?tr("このPC ／ 外部DJ未接続"):state.link;
     const signature=JSON.stringify([rows,state.link,!!state.dj_loads,state.dj_live]);
     if(renderedLoads===signature) return;
     renderedLoads=signature;

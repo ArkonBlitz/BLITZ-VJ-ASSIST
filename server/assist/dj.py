@@ -95,7 +95,7 @@ def proof(key, challenge):
     return hmac.new(key.encode(), challenge, hashlib.sha256).digest()
 
 
-async def faders(send):
+async def faders(send, transport=None):
     if sys.platform == "darwin":
         from server.assist.mac_midi import MacMidiInput
         reader = MacMidiInput()
@@ -105,6 +105,11 @@ async def faders(send):
     try:
         while True:
             data = reader.packet()
+            if transport is not None and data.get("status") == "connected":
+                transport.wait_for_play = reader.play_supported
+                while reader.play_presses:
+                    at, side, _ = reader.play_presses.popleft()
+                    transport.press(side, at)
             if data != previous:
                 await send(data)
                 previous = data
@@ -119,7 +124,7 @@ async def stop_faders(task):
         await asyncio.gather(task, return_exceptions=True)
 
 
-async def forward(peer, send, *, bridge_events=None):
+async def forward(peer, send, *, bridge_events=None, transport=None):
     """Reconnect to Bridge on each pairing to obtain a fresh snapshot."""
     async def session():
         async with websockets.connect(LOCAL, open_timeout=3, close_timeout=1,
@@ -151,8 +156,9 @@ async def forward(peer, send, *, bridge_events=None):
             await send({"type":"keepalive"})
 
     stream = bridge_events(send) if bridge_events else events()
+    controls = faders(send, transport) if transport is not None else faders(send)
     jobs = [asyncio.create_task(job) for job in
-            (stream, faders(send), keepalive(), peer.wait_closed())]
+            (stream, controls, keepalive(), peer.wait_closed())]
     try:
         done, _ = await asyncio.wait(jobs, return_when=asyncio.FIRST_COMPLETED)
         for job in done:

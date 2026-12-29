@@ -82,6 +82,23 @@ Mac Sender doesn't report PLAY or MASTER. Use **Go live** or assign both decks a
 
 ## DJ and VJ on one computer
 
+### AutoDeck on Windows
+
+**Load a local track in rekordbox to prepare its video. Press PLAY on the DDJ-FLX4 to start it, then use the channel faders to blend the two decks.** You can skip the invitation, DJ Sender and separate Bridge.
+
+1. Keep both deck titles visible in rekordbox. Leave its window open and unminimized.
+2. Run `Start-VDJ.bat`. If your release ZIP doesn't have it, extract the [main source ZIP](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/archive/refs/heads/main.zip) and run `setup.bat` once with 64-bit Python 3.11 installed. Leave the console open. In the [VJ console](http://127.0.0.1:8770/), keep MIXER on **Channel faders** and move both faders once.
+3. Load a track and check its deck, title and video match in DJ LOAD. When you see **Waiting for PLAY**, press that deck's physical **PLAY** button. **PLAY received** confirms the MIDI input. The left channel controls Deck 1 and the right controls Deck 2.
+4. Add `http://127.0.0.1:8770/output` as an OBS browser source. To test, raise both faders and press PLAY only on Deck 2. You should see only Deck 2 while Deck 1 waits. Set up audio separately in OBS.
+
+AutoDeck keeps manual assignments. For automatic selection, it checks the exact title and artist in VJ DB first, then BLITZ PULSE if enabled and no exact VJ DB entry exists. It requires one usable match. Choose manually for partial or multiple matches. **File changed** and **File match** use files open in rekordbox and the two deck labels. **Screen match** uses the visible labels and collection. **Checking load** hides the old video on that deck while the new track is identified.
+
+Only the FLX4's MIDI PLAY button releases a waiting video. Moving a fader or clicking play in rekordbox leaves it cued. Local and YouTube videos loop. Pausing the track doesn't pause the video, and pressing PLAY again won't restart it. A different track resets just that deck.
+
+The packaged launcher runs `BLITZ-VJ-ASSIST.exe --auto-decks`. Both packaged and source versions of `Start-VDJ.bat` use `%LOCALAPPDATA%\BLITZ VJ ASSIST`. If VJ ASSIST is running, the launcher reopens its console. Quit the current instance first to switch modes.
+
+### Standard launch with Bridge
+
 On Windows, open rekordbox and run both `Start-Bridge.bat` and `BLITZ-VJ-ASSIST.exe` from the VJ ZIP. The Mac app includes the Bridge and uses screen matching. Select **DJ + VJ on one computer (local only)** and click **Connect DJ**. Solo mode needs no invite or Sender.
 
 If you're alternating with remote DJs, take a slot yourself, connect with Sender and assign **Me (this device)** in the volume settings.
@@ -91,9 +108,9 @@ If you're alternating with remote DJs, take a slot yourself, connect with Sender
 1. Click a track in DJ LOAD. Check the DJ and deck number.
 2. Preview a local video or a result from YouTube or Niconico. Use **Check URL** if you have a link.
 3. **Save to VJ DB** remembers the pairing. **Assign once** clears when the deck changes tracks.
-4. For supported Windows playback data, change **Link off** in MIXER to **PLAY auto mix**. Saving a match during playback can immediately put it on air. Keep the link off during setup.
+4. For supported Windows playback data, change **Link off** in MIXER to **PLAY auto mix**. Saving a match during playback can immediately put it on air. Keep the link off during setup. **For AutoDeck and the FLX4 PLAY button, keep Channel faders selected.**
 
-Manual assignments take priority. Saved matches ignore whitespace in titles and artists and prefer an exact match. If the first five characters of each field identify just one video, it can also be used automatically. Choose manually when multiple videos match. **Use videos saved in BLITZ PULSE** reads a detected local database without changing it.
+In PLAY auto mix, manual assignments take priority. Saved matches ignore whitespace in titles and artists and prefer an exact match. If the first five characters of each field identify just one video, it can also be used automatically. Choose manually when multiple videos match. **Use videos saved in BLITZ PULSE** reads a detected local database without changing it.
 
 ### Mix two decks
 
@@ -123,7 +140,7 @@ For example, assign DJ 1 to member 1 only if the remote DJ is currently shown as
 | --- | --- |
 | Console won't open | Read the Windows console or Mac launcher message. Stop any other copy running from source. |
 | Stale title or unknown deck | Check the two-deck layout, screen matching and left/right settings. Use **Set track** or **Set deck**. |
-| Track appears but video doesn't change | Check the live DJ, PLAY auto mix, HOLD, deck assignments and faders. |
+| Track appears but video doesn't change | Check **Channel faders** and **PLAY received** in [AutoDeck](#dj-and-vj-on-one-computer), or the live DJ and PLAY auto mix for remote DJs. Check HOLD, assignments, fader levels and OBS loading. |
 | Only OBS buffers | PREVIEW and OBS play separate streams. Try a local clip and refresh only the affected OBS browser source if needed. The clip may restart. |
 | Invite fails | Check for an occupied slot, an expired code or missing cloudflared. Create fresh invites if everyone was offline for 15 minutes. |
 
@@ -138,7 +155,7 @@ Open `%LOCALAPPDATA%\BLITZ VJ ASSIST` in File Explorer. Track and video pairings
 
 ### Windows source and builds
 
-Extract the [source ZIP](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/archive/refs/heads/main.zip). Install [64-bit Python 3.11](https://www.python.org/downloads/windows/), then run `setup.bat` followed by `start_assist.bat`. Use `start_bridge.bat` for local mode, `setup_assist_midi.bat` for MIDI learning and `start_sender.bat` for Sender. The command-line `start_assist_dj.bat` needs a separate Bridge.
+Extract the [source ZIP](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/archive/refs/heads/main.zip). Install [64-bit Python 3.11](https://www.python.org/downloads/windows/), then run `setup.bat` followed by `Start-VDJ.bat` for AutoDeck or `start_assist.bat` for standard mode. Use `start_bridge.bat` for a standard local connection, `setup_assist_midi.bat` for MIDI learning and `start_sender.bat` for Sender. The command-line `start_assist_dj.bat` needs a separate Bridge.
 
 Run the tests in PowerShell after setup. Browser tests require Node.js.
 

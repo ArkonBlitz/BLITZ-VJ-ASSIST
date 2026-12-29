@@ -84,25 +84,38 @@ def _buttons(left, right):
     buttons = []
     for region, gap in ((left, 64), (right, 9)):
         x = region.shape[1] - round(gap * scale) - width
-        button = region[:, x:x+width, :3].astype(int)
+        # Keep a one-pixel gutter. At 2560px the centre divider moves
+        # the entire left frame one pixel, including its label.
+        button = region[:, x-1:x+width+1, :3].astype(int)
         b, g, r = button.transpose(2, 0, 1)
         blue = (b > 120) & (b-r > 55) & (b-g > 30)
         grey = (abs(b-r) < 10) & (abs(b-g) < 10) & (b > 67) & (b < 145)
         outlines = []
         for mask in (blue, grey):
-            horizontal = mask.mean(axis=1) > .91
+            horizontal = mask[:, 1:-1].mean(axis=1) > .91
             outlines.append(horizontal[:-h] & horizontal[h:])
-        buttons.append((*outlines, button.min(axis=2) > 155))
-    lb, lg, lt = buttons[0]
-    rb, rg, rt = buttons[1]
+        buttons.append((*outlines, button.min(axis=2) > 155, blue | grey))
+    lb, lg, lt, lf = buttons[0]
+    rb, rg, rt, rf = buttons[1]
     rows = np.flatnonzero((lb & rg) | (lg & rb))
     if not len(rows) or rows[-1] - rows[0] > 2:
         return None
     y = int(rows[0])
-    a, b = lt[y+1:y+h], rt[y+1:y+h]
+    def caption(text, frame):
+        # Correct only a measured shift of both edges, never search for
+        # an offset that makes the two captions look similar.
+        edges = frame[[y, y+h]]
+        origin = 1
+        if edges[:, 0].all() and not edges[:, -2:].any():
+            origin = 0
+        elif edges[:, -1].all() and not edges[:, :2].any():
+            origin = 2
+        return text[y+1:y+h, origin:origin+width]
+
+    a, b = caption(lt, lf), caption(rt, rf)
     margin = round(8 * scale)
     if (not .07 < a.mean() < .32 or not .07 < b.mean() < .32
-            or a[:, :margin].any() or a[:, -margin:].any()
+            or any(t[:, :margin].any() or t[:, -margin:].any() for t in (a, b))
             or (a != b).mean() > .04):
         return None
     return (1 if lb[y] else 2), y

@@ -82,6 +82,23 @@ Mac용 Sender는 PLAY와 MASTER를 가져오지 않습니다. **본방송 출력
 
 ## 한 대로 DJ와 VJ 겸임
 
+### Windows에서 AutoDeck 사용하기
+
+**rekordbox에 로컬 곡을 불러오면 영상을 준비합니다. DDJ-FLX4의 PLAY를 눌러 재생하고 양쪽 채널 페이더로 영상을 섞으세요.** 초대 코드나 DJ Sender는 필요 없으며 Bridge도 따로 실행할 필요가 없습니다.
+
+1. rekordbox를 좌우 2덱으로 표시하고 두 곡명이 보이도록 창을 최소화하지 마세요.
+2. `Start-VDJ.bat`를 실행합니다. 배포 ZIP에 이 파일이 없다면 [main 소스 ZIP](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/archive/refs/heads/main.zip)의 압축을 풀고 64비트 Python 3.11을 설치한 뒤 `setup.bat`를 한 번 실행하세요. 검은 창은 열어 두세요. [조작 화면](http://127.0.0.1:8770/)의 MIXER에서 **채널 페이더**를 유지하고 양쪽 페이더를 한 번씩 움직입니다.
+3. 곡을 불러온 뒤 DJ LOAD에서 덱 번호, 곡명, 영상 등록 정보를 확인합니다. **PLAY 대기 중**이 표시되면 FLX4 본체에서 해당 덱의 **PLAY**를 누르세요. **PLAY 수신 완료**로 바뀌면 왼쪽 페이더로 덱 1을, 오른쪽으로 덱 2를 조절합니다.
+4. OBS 브라우저 소스에 `http://127.0.0.1:8770/output`을 입력합니다. 양쪽 페이더를 올린 상태에서 덱 2의 PLAY만 누르면 대기 중인 덱 1은 보이지 않고 덱 2의 영상만 나옵니다. 오디오는 OBS에서 별도로 설정합니다.
+
+수동 배정을 우선합니다. 자동 배정은 곡명과 아티스트가 완전히 일치하는 영상을 VJ DB에서 먼저 찾습니다. 일치하는 항목이 없고 BLITZ PULSE 참조를 켠 경우에는 그쪽도 확인합니다. 후보가 한 편이고 재생 가능한 경우에만 자동으로 배정합니다. 부분 일치나 여러 후보가 있으면 직접 선택하세요. **파일 전환**과 **파일 매칭**은 rekordbox가 연 파일과 양쪽 덱 표시를, **화면 매칭**은 화면과 라이브러리를 대조한 결과입니다. **로드 확인 중**에는 해당 덱의 이전 영상을 숨깁니다.
+
+FLX4 본체의 MIDI PLAY 신호로 재생을 시작합니다. 페이더를 먼저 올리거나 rekordbox 화면에서 재생을 눌러도 대기 상태가 유지됩니다. 로컬 영상과 YouTube 영상은 반복 재생됩니다. 곡을 일시 정지해도 영상은 계속 재생되며 다시 PLAY를 눌러도 처음으로 돌아가지 않습니다. 곡을 바꾸면 해당 덱만 다시 PLAY를 기다립니다.
+
+배포판에서는 `Start-VDJ.bat`가 `BLITZ-VJ-ASSIST.exe --auto-decks`를 실행합니다. 소스판과 배포판 모두 이 실행 파일로 시작하면 `%LOCALAPPDATA%\BLITZ VJ ASSIST`의 설정과 DB를 사용합니다. 이미 실행 중이라면 기존 조작 화면이 열립니다. 모드를 바꾸려면 먼저 VJ ASSIST를 종료하세요.
+
+### 일반 모드에서 Bridge 사용하기
+
 Windows에서는 rekordbox를 열고 VJ용 ZIP의 `Start-Bridge.bat`와 `BLITZ-VJ-ASSIST.exe`를 실행하세요. Mac 본체에는 Bridge가 내장되어 있고 화면 매칭을 사용합니다. **한 대로 VDJ·송수신 테스트(외부 전송 없음)**를 선택한 뒤 **DJ 연결**을 누르세요. 혼자 사용할 때는 초대 코드와 Sender가 필요 없습니다.
 
 외부 DJ와 교대하는 행사에서는 본인도 슬롯 하나를 사용해 Sender로 연결하고 음량 연동에서 **나(이 PC)**를 지정하세요.
@@ -91,9 +108,9 @@ Windows에서는 rekordbox를 열고 VJ용 ZIP의 `Start-Bridge.bat`와 `BLITZ-V
 1. DJ LOAD에서 곡명을 누르고 DJ 번호와 덱을 확인합니다.
 2. 로컬 영상 또는 YouTube, 니코니코 검색 결과를 PREVIEW에서 확인합니다. 링크가 있으면 **URL 확인**을 사용합니다.
 3. **VJ DB에 저장**을 누르면 다음에도 같은 영상을 사용할 수 있습니다. **이번만 배정**은 해당 덱의 곡이 바뀌면 해제됩니다.
-4. 지원되는 Windows DJ의 재생 정보에 맞추려면 MIXER의 **연동 끄기**를 **PLAY 자동 믹스**로 바꿉니다. 재생 중에 저장하면 바로 방송에 나갈 수 있으니 준비 중에는 연동을 꺼 두세요.
+4. 지원되는 Windows DJ의 재생 정보에 맞추려면 MIXER의 **연동 끄기**를 **PLAY 자동 믹스**로 바꿉니다. 재생 중에 저장하면 바로 방송에 나갈 수 있으니 준비 중에는 연동을 꺼 두세요. **AutoDeck에서 FLX4의 PLAY를 사용할 때는 채널 페이더를 유지하세요.**
 
-직접 배정한 영상이 최우선입니다. 저장된 영상은 곡명과 아티스트명에서 공백을 제외하고 완전히 일치하는 항목을 우선합니다. 두 항목의 앞 다섯 글자씩만 일치해도 후보가 한 편이면 자동으로 사용할 수 있습니다. 여러 편이 남으면 직접 선택하세요. 기존 DB가 감지되면 **BLITZ PULSE에 저장된 영상 사용**으로 원본을 변경하지 않고 불러올 수 있습니다.
+PLAY 자동 믹스에서는 직접 배정한 영상이 최우선입니다. 저장된 영상은 곡명과 아티스트명에서 공백을 제외하고 완전히 일치하는 항목을 우선합니다. 두 항목의 앞 다섯 글자씩만 일치해도 후보가 한 편이면 자동으로 사용할 수 있습니다. 여러 편이 남으면 직접 선택하세요. 기존 DB가 감지되면 **BLITZ PULSE에 저장된 영상 사용**으로 원본을 변경하지 않고 불러올 수 있습니다.
 
 ### 두 덱의 영상 믹스하기
 
@@ -123,7 +140,7 @@ FLX10은 소리를 내기 전에 각 배정을 한 번 바꿨다가 되돌리고
 | --- | --- |
 | 조작 화면이 열리지 않음 | Windows 콘솔 또는 Mac 시작 창의 메시지를 확인하세요. 소스 버전이 이미 실행 중이면 종료하세요. |
 | 이전 곡이 남거나 덱이 미확정임 | 좌우 2덱 화면, 화면 매칭, 좌우 설정을 확인하고 **곡 지정** 또는 **덱 지정**을 사용하세요. |
-| 곡명은 보이지만 영상이 바뀌지 않음 | 본방송 DJ, PLAY 자동 믹스, HOLD 해제, 덱별 영상 배정, 페이더 값을 확인하세요. |
+| 곡명은 보이지만 영상이 바뀌지 않음 | [AutoDeck](#한-대로-dj와-vj-겸임)에서는 **채널 페이더**와 **PLAY 수신 완료**, 원격 연결에서는 본방송 DJ와 PLAY 자동 믹스를 확인하세요. HOLD, 영상 배정, 페이더 값과 OBS 로딩 상태도 확인하세요. |
 | OBS에서만 버퍼링이 발생함 | PREVIEW와 OBS는 영상을 따로 재생합니다. 로컬 영상으로 테스트한 후 필요하면 해당 OBS 브라우저 소스만 새로 고치세요. 영상이 처음부터 재생될 수 있습니다. |
 | 초대 코드로 연결할 수 없음 | 슬롯 중복 사용, 코드 만료, cloudflared 설치 여부를 확인하세요. 15분 동안 연결된 DJ가 없었다면 코드를 다시 발급하세요. |
 
@@ -138,7 +155,7 @@ FLX10은 소리를 내기 전에 각 배정을 한 번 바꿨다가 되돌리고
 
 ### Windows에서 소스 실행 및 빌드
 
-[소스 ZIP](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/archive/refs/heads/main.zip)의 압축을 풀고 [64비트 Python 3.11](https://www.python.org/downloads/windows/)을 설치합니다. `setup.bat`와 `start_assist.bat`를 차례로 실행하세요. 로컬 모드는 `start_bridge.bat`, MIDI 등록은 `setup_assist_midi.bat`, Sender는 `start_sender.bat`를 사용합니다. 명령줄 버전인 `start_assist_dj.bat`에는 별도 Bridge가 필요합니다.
+[소스 ZIP](https://github.com/ArkonBlitz/BLITZ-VJ-ASSIST/archive/refs/heads/main.zip)의 압축을 풀고 [64비트 Python 3.11](https://www.python.org/downloads/windows/)을 설치합니다. `setup.bat`를 실행한 뒤 AutoDeck은 `Start-VDJ.bat`, 일반 모드는 `start_assist.bat`로 시작하세요. 일반 모드의 로컬 연결은 `start_bridge.bat`, MIDI 등록은 `setup_assist_midi.bat`, Sender는 `start_sender.bat`를 사용합니다. 명령줄 버전인 `start_assist_dj.bat`에는 별도 Bridge가 필요합니다.
 
 설치 후 PowerShell에서 다음 테스트를 실행합니다. 브라우저 테스트에는 Node.js가 필요합니다.
 
